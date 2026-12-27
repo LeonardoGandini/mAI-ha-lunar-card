@@ -11,7 +11,7 @@ Everything is calculated in your browser from the location of your Home Assistan
 - **Meteor hours:** an estimate from the usual peak rate, the height of the radiant, the distance from the peak and the moonlight. Real showers can surprise you both ways.
 - **Supermoon:** a full moon closer than 360,000 km.
 - **Northern lights:** the level needed at your home comes from your distance to the magnetic pole. It's a rough guide.
-- **Only what you can see:** events below your horizon or too low in twilight are left out.
+- **Only what you can see:** events below your horizon are left out, and so are planets that show for less than 15 minutes in twilight.
 - **For effect only:** colors and the size of the planets. A blue moon is not blue.
 
 Animations stop when the card is off screen, and stay still if your device asks for reduced motion.

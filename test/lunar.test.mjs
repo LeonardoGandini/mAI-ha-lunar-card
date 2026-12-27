@@ -114,7 +114,7 @@ test('two years of events in Milano', () => {
   near(season[0].t, '2027-03-20 20:25', 3);
   assert.ok(all.filter((e) => e.shower === 'geminids').length === 2);
   const list = all.filter((e) => !['shine', 'meteor', 'season'].includes(e.id)).map((e) => `${e.id} ${day(e.start)}`);
-  assert.deepEqual(list, ['super 2027-01-22', 'pair 2027-05-08', 'solar 2027-08-02', 'black 2027-08-31', 'harvest 2027-09-15', 'pair 2027-11-24', 'lunar 2028-01-12', 'solar 2028-01-26',
+  assert.deepEqual(list, ['super 2027-01-22', 'solar 2027-08-02', 'black 2027-08-31', 'harvest 2027-09-15', 'pair 2027-11-24', 'lunar 2028-01-12', 'solar 2028-01-26',
     'super 2028-02-10', 'super 2028-03-10', 'occ 2028-05-25', 'lunar 2028-07-06', 'harvest 2028-10-03', 'pair 2028-11-10', 'blue 2028-12-31', 'lunar 2028-12-31']);
 });
 

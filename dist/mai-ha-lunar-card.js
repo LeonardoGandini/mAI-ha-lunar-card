@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.3.0";
+  const VERSION = "0.3.1";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -783,6 +783,8 @@
     let start = near, end = near;
     while (near - start < 12 * HOUR && ok(start - 5 * MIN)) start -= 5 * MIN;
     while (end - near < 12 * HOUR && ok(end + 5 * MIN)) end += 5 * MIN;
+    /* A few minutes in bright twilight are not worth an announcement */
+    if (end - start < 15 * MIN) return null;
     const mid = night(near, lat, lon).mid, evening = Math.abs(start - mid) > Math.abs(end - mid), best = evening ? Math.min(end, start + 20 * MIN) : Math.max(start, end - 20 * MIN);
     const A = at(p, best);
     return { t: best, start, end, evening, planets: [p, q], az: A.az };
