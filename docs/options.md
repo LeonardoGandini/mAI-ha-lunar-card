@@ -11,7 +11,7 @@ All three are optional. When you add the card it tries to find them for you.
 | Option           | Sensor |
 | ---------------- | ------ |
 | `weather_entity` | Any weather entity, for the clouds. The hourly forecast is used when there is one |
-| `aurora_entity`  | Northern lights: a sensor in percent, such as the one from the Aurora integration, or the activity index Kp (0 to 9) |
+| `aurora_entity`  | Northern lights: a sensor in percent, or the activity index Kp (0 to 9), see [below](#northern-lights-sensor) |
 | `iss_entity`     | Space station passes, see [below](#space-station-sensor) |
 
 ## Examples
@@ -27,7 +27,7 @@ With clouds, northern lights and the space station:
 ```yaml
 type: custom:mai-ha-lunar-card
 weather_entity: weather.home
-aurora_entity: sensor.aurora_visibility
+aurora_entity: sensor.aurora_visibility_visibility
 iss_entity: sensor.space_station_passes
 ```
 
@@ -135,26 +135,35 @@ Leave a text out to keep the default in the chosen language. The visual editor l
 
 Values you can use inside a text: `{name}`, `{time}`, `{date}`, `{start}`, `{end}`, `{moonrise}`, `{moonset}`, `{minutes}`, and those already in its default.
 
+## Northern lights sensor
+
+Add the [Aurora](https://www.home-assistant.io/integrations/aurora/) integration, no key needed. Its sensor, usually `sensor.aurora_visibility_visibility`, is the chance of seeing them in the next half hour.
+
+The card starts at 20%, while the alert of the integration waits for 75%. Northern lights can show low on the horizon well before they are above you. To change the level, use `aurora_from`.
+
 ## Space station sensor
 
-The card reads a sensor with a `passes` attribute in the format of [N2YO](https://www.n2yo.com/api/), which gives out free API keys. In `configuration.yaml`:
+The card reads a sensor with a `passes` attribute in the format of [N2YO](https://www.n2yo.com/api/). The API key is free: register, then create it on your profile page. In `configuration.yaml`:
 
 ```yaml
 rest:
   - resource: !secret n2yo_passes
-    scan_interval: 21600
+    scan_interval: 3600
     sensor:
       - name: Space station passes
         unique_id: space_station_passes
         device_class: timestamp
         value_template: >-
-          {{ as_datetime(value_json.passes[0].startUTC) if value_json.passes is defined else none }}
+          {% set passes = value_json.passes | default([], true) %}
+          {{ as_datetime(passes[0].startUTC) if passes else none }}
         json_attributes:
           - passes
 ```
 
-In `secrets.yaml`, with your latitude, longitude, altitude in meters and key. `5` is the number of days and `120` the shortest pass in seconds:
+In `secrets.yaml`, with your latitude, longitude, altitude in meters and key. `5` is the number of days (up to 10) and `120` the shortest visible pass in seconds:
 
 ```yaml
 n2yo_passes: "https://api.n2yo.com/rest/v1/satellite/visualpasses/25544/45.4642/9.19/120/5/120/&apiKey=YOUR-KEY"
 ```
+
+It asks once an hour, and N2YO allows 100 requests. When there are no passes in the next days the sensor says unknown, and the card shows none.

@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.3.1";
+  const VERSION = "0.3.2";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -589,9 +589,10 @@
     return { start, end, max, covered: best };
   }
 
-  /* ---- meteor showers: solar longitude of the peak (J2000), rate, how fast it fades, radiant ---- */
+  /* ---- meteor showers: solar longitude of the peak (J2000), rate, how fast it fades, radiant ----
+     From the International Meteor Organization calendar for 2027, table 5 */
   const SHOWERS = [
-    ["quadrantids", 283.15, 110, 2.2, 230, 49], ["lyrids", 32.32, 18, 0.25, 271, 34], ["eta_aquariids", 45.5, 50, 0.08, 338, -1],
+    ["quadrantids", 283.15, 80, 2.2, 230, 49], ["lyrids", 32.32, 18, 0.25, 271, 34], ["eta_aquariids", 45.5, 50, 0.08, 338, -1],
     ["perseids", 140, 100, 0.3, 48, 58], ["orionids", 208, 20, 0.12, 95, 16], ["leonids", 235.27, 15, 0.4, 152, 22], ["geminids", 262.2, 150, 0.5, 112, 33],
   ];
   const sunLon = (ms) => { const T = centuries(ms); return mod(sunGeo(T).lam - 1.3969713 * T); };
@@ -1933,7 +1934,7 @@
     }
     _monthText(view, p) {
       const row = this._$.mo.querySelector(".row"), d = view.month, i = this._night, strip = this._$.mo.querySelector("canvas");
-      const name = (k, t) => `<span>${esc(this._tr(k, { date: this._day(t, p.tz, { weekday: "short", month: "short", day: "numeric" }) }))}</span>`;
+      const name = (k, t) => `<span>${esc(this._tr(k, { date: this._day(t, p.tz, { weekday: "short", month: "short", day: "numeric" }).replace(/ /g, "\u00a0") }))}</span>`;
       const at = d.nights[i ?? 0], date = this._day(at.t, p.tz, { weekday: "short", month: "short", day: "numeric" }), what = view.marks.filter((q) => q.i === (i ?? 0)).map((q) => this._title(this._enrich(q.e, p), this._vars(q.e, p)));
       /* The exact day of new and full moon, even when the evening is already a bit past it */
       const exact = [["moon_new", d.fresh], ["moon_full", d.full]].find(([, t]) => t && dayNumber(t, p.tz) === dayNumber(at.t, p.tz)), words = [...what, `${this._raw(exact ? exact[0] : moonPhase(at.age))}, ${Math.round(at.lit * 100)}%`].join(", ");
@@ -2200,8 +2201,16 @@
     }
   }
 
+  /* Home Assistant 2026.6 and newer offer cards for the entity you pick: this one for the moon phase, northern lights and station sensors */
+  function suggestion(hass, id) {
+    const s = hass.states[id], from = ((hass.entities || {})[id] || {}).platform;
+    if (!s || !id.startsWith("sensor.")) return null;
+    const own = Array.isArray(s.attributes.passes) ? { iss_entity: id } : from === "aurora" ? { aurora_entity: id } : from === "moon" ? {} : null;
+    return own && { config: { type: `custom:${TAG}`, ...MaiHaLunarCard.getStubConfig(hass), ...own } };
+  }
+
   MaiHaLunarCard.lib = {
-    VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, ICONS, WIKI, wikiPage, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
+    suggestion, VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, ICONS, WIKI, wikiPage, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
     lunarEclipse, solarEclipse, bite, cover, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, clearSky, wallTime, dayNumber, parts, inkOn, editorSchema, tidy,
   };
 
@@ -2213,6 +2222,7 @@
       type: TAG, name: "mAI HA Lunar Card", preview: true,
       description: "Moon horizon, month of moons and rare sky events, based on your Home Assistant location.",
       documentationURL: "https://github.com/LeonardoGandini/mAI-ha-lunar-card",
+      getEntitySuggestion: suggestion,
     });
     console.info(`%c mAI HA Lunar Card %c ${VERSION} `, "background:#f3e4ba;color:#14162b", "background:#14162b;color:#fff");
   }

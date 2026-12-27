@@ -123,6 +123,18 @@ test('the best hours for the Quadrantids', () => {
   assert.equal(e.shower, 'quadrantids');
   near(e.max, '2027-01-04 03:30', 45);
   assert.ok(e.start < e.max && e.max < e.end && e.lit < 0.15 && !e.up);
+  /* 80 an hour in the IMO calendar for 2027, with the radiant straight up. Here it is 46 degrees high */
+  assert.equal(Math.round(e.rate(e.max)), 58);
+});
+
+test('eclipses, against published times', () => {
+  /* orbitalradar.com and absoluteeclipse.eu */
+  const [solar] = findEvents(at('2027-08-01 00:00'), at('2027-08-03 00:00'), ...MILANO, ['solar']);
+  near(solar.start, '2027-08-02 08:02'); near(solar.max, '2027-08-02 09:08'); near(solar.end, '2027-08-02 10:17');
+  assert.equal(solar.covered.toFixed(3), '0.621');
+  /* timeanddate.com for the start and end, Espenak for the middle */
+  const e = lunarEclipse(phases(at('2028-12-30 00:00'), at('2029-01-01 00:00'), 180)[0]);
+  near(e.u1, '2028-12-31 15:07:43', 0.5); near(e.max, '2028-12-31 16:52:02', 0.5); near(e.u4, '2028-12-31 18:36:30', 0.5);
 });
 
 test('places near the poles and in the south work too', () => {
@@ -149,8 +161,21 @@ test('space station passes from an N2YO list', () => {
   const e = nextPass([pass(3000), pass(1000), pass(2000)], 1400e3);
   assert.equal(e.start, 2000e3);
   assert.equal(e.top[1], 62.4);
-  assert.equal(nextPass(undefined, 0), null);
+  for (const none of [undefined, null, []]) assert.equal(nextPass(none, 0), null);
   assert.equal(nextPass([{ startUTC: 5 }], 0), null);
+});
+
+test('offered in the card picker for the sensors it can use', () => {
+  const states = { 'sensor.moon_phase': {}, 'sensor.aurora_visibility_visibility': {}, 'binary_sensor.aurora_visibility_visibility_alert': {}, 'sensor.passes': { passes: [] }, 'sensor.kitchen': {}, 'weather.home': {} };
+  const h = { states: Object.fromEntries(Object.entries(states).map(([entity_id, attributes]) => [entity_id, { entity_id, state: '1', attributes }])),
+    entities: { 'sensor.moon_phase': { platform: 'moon' }, 'sensor.aurora_visibility_visibility': { platform: 'aurora' }, 'binary_sensor.aurora_visibility_visibility_alert': { platform: 'aurora' } } };
+  const { getEntitySuggestion } = context.window.customCards[0], all = { type: 'custom:mai-ha-lunar-card', weather_entity: 'weather.home', aurora_entity: 'sensor.aurora_visibility_visibility', iss_entity: 'sensor.passes' };
+  for (const id of ['sensor.moon_phase', 'sensor.aurora_visibility_visibility', 'sensor.passes']) assert.deepEqual({ ...getEntitySuggestion(h, id).config }, all, id);
+  for (const id of ['sensor.kitchen', 'weather.home', 'binary_sensor.aurora_visibility_visibility_alert', 'sensor.gone']) assert.equal(getEntitySuggestion(h, id), null, id);
+});
+
+test('dates stay in one piece on a narrow card', () => {
+  assert.match(card({}, hass(MILANO), at('2026-12-27 14:30'))._$.mo.querySelector('.row').innerHTML, /New moon Thu,\u00a0Jan\u00a07</);
 });
 
 test('activity needed for northern lights', () => {
