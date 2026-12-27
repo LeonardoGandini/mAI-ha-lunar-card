@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.3.2";
+  const VERSION = "0.3.3";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -539,6 +539,13 @@
     const local = Date.UTC(y, m - 1, d, h), guess = local - tzOffset(local, tz);
     return local - tzOffset(guess, tz);
   }
+
+  /* Does this language write 10 PM or 22? Asked once per language. */
+  const TWELVE = new Map();
+  const twelve = (lang) => {
+    if (!TWELVE.has(lang)) TWELVE.set(lang, new Date(2023, 0, 1, 22).toLocaleString(lang).includes("10"));
+    return TWELVE.get(lang);
+  };
 
   /* ---- eclipses ---- */
   /* Earth's shadow from the ground: where it is and how big, in moon radii */
@@ -1754,6 +1761,14 @@
       const c = this._config.language, l = c && c !== "auto" ? c : this._hass.language || "en";
       return l.startsWith("it") ? "it" : "en";
     }
+    /* English (GB) keeps its own way of writing, unless the card speaks another language */
+    _locale() { const l = (this._hass.locale || {}).language || this._hass.language || ""; return l.startsWith(this._lang()) ? l : this._lang(); }
+    /* 12 or 24 hours, chosen like Home Assistant does. On automatic, a card in Italian keeps 24. */
+    _ampm() {
+      const h = this._hass.locale || {}, f = h.time_format;
+      if (f === "12" || f === "24") return f === "12";
+      return twelve(f === "system" ? undefined : h.language || this._hass.language || "en") && twelve(this._locale());
+    }
     _raw(k) { return this._config.texts[k] || TEXTS[this._lang()][k]; }
     _tr(k, ...vars) { return this._raw(k).replace(/\{(\w+)\}/g, (m, v) => { const o = vars.find((q) => q && v in q); return o ? o[v] : m; }); }
     _number(v, digits = 0) {
@@ -1762,12 +1777,10 @@
     }
     _time(ms, tz) {
       if (ms === null || ms === undefined) return "-";
-      const f = (this._hass.locale || {}).time_format, o = { hour: "2-digit", minute: "2-digit", timeZone: tz };
-      if (f === "12") o.hour12 = true;
-      if (f === "24" || this._lang() === "it") o.hourCycle = "h23";
-      return new Intl.DateTimeFormat(this._lang(), o).format(ms);
+      const ap = this._ampm();
+      return new Intl.DateTimeFormat(this._locale(), { hour: ap ? "numeric" : "2-digit", minute: "2-digit", hourCycle: ap ? "h12" : "h23", timeZone: tz }).format(ms);
     }
-    _day(ms, tz, o = { month: "short", day: "numeric" }) { return new Intl.DateTimeFormat(this._lang(), { ...o, timeZone: tz }).format(ms); }
+    _day(ms, tz, o = { month: "short", day: "numeric" }) { return new Intl.DateTimeFormat(this._locale(), { ...o, timeZone: tz }).format(ms); }
     _km(v) { const mi = ((this._hass.config || {}).unit_system || {}).length === "mi"; return `${this._number(Math.round((mi ? v * 0.621371 : v) / 100) * 100)} ${mi ? "mi" : "km"}`; }
     _dir(az) { return this._raw(`dir_${["n", "ne", "e", "se", "s", "sw", "w", "nw"][Math.round(mod(az) / 45) % 8]}`); }
 
@@ -2091,7 +2104,7 @@
         e, now, live, lat: p.lat, cloud: v.cloud, month: e.month, points: this._points(),
         v: (key, swap) => this._tr(key, swap, v.vars), time: (t) => this._time(t, p.tz), day: (t, o) => this._day(t, p.tz, o), km: (x) => this._km(x), num: (x, d) => this._number(x, d), dir: (a) => this._dir(a),
         minutes: (t) => { const q = parts(t, p.tz); return q.hour * 60 + q.minute; },
-        hour: (t) => { const q = parts(t, p.tz).hour; return (this._hass.locale || {}).time_format === "12" ? `${q % 12 || 12}${q < 12 ? "a" : "p"}` : String(q).padStart(2, "0"); },
+        hour: (t) => { const q = parts(t, p.tz).hour; return this._ampm() ? `${q % 12 || 12}${q < 12 ? "a" : "p"}` : String(q).padStart(2, "0"); },
         moon: (t) => moon(t, p.lat, p.lon), shadow: (t) => shadow(t, p.lat, p.lon), bite: (t) => bite(t, p.lat, p.lon),
       };
       const said = [].concat(SCENES[e.id][v.side](g, this._clock, s));

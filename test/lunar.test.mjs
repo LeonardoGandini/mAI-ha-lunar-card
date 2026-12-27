@@ -234,6 +234,21 @@ test('the countdown in words', () => {
   assert.equal(bar('2026-12-27 14:30', 'en', { preview_event: 'iss' }), 'Space station Preview');
 });
 
+test('hours and dates are written like in the rest of Home Assistant', () => {
+  const say = (language, time_format, config = {}) => {
+    const h = { ...hass(MILANO, {}, language), locale: { language, number_format: 'language', time_format } }, c = card(config, h, at('2026-12-27 14:30'));
+    return c._$.bar.innerHTML.replace(/<svg.*/, '').replace(/<[^>]*>/g, ' ').trim().replace(/\s+/g, ' ');
+  };
+  assert.equal(say('en-GB', 'language'), 'Quadrantids In 8 days, 4 Jan, 03:45');
+  assert.equal(say('en', 'language'), 'Quadrantids In 8 days, Jan 4, 3:45 AM');
+  assert.equal(say('en', '24'), 'Quadrantids In 8 days, Jan 4, 03:45');
+  assert.match(say('en-GB', '12'), /^Quadrantids In 8 days, 4 Jan, 3:45 am$/i);
+  assert.equal(say('it', 'language'), 'Quadrantidi Tra 8 giorni, 4 gen, 03:45');
+  // The card in another language keeps the 24 hours of Home Assistant, and Italian always has them
+  assert.equal(say('it', 'language', { language: 'en' }), 'Quadrantids In 8 days, Jan 4, 03:45');
+  assert.equal(say('en', 'language', { language: 'it' }), 'Quadrantidi Tra 8 giorni, 4 gen, 03:45');
+});
+
 test('every value under the horizon has an answer', () => {
   const c = card({ fields: [...Card.lib.FIELDS], weather_entity: 'weather.home' }, hass(MILANO, { 'weather.home': { state: 'cloudy', attributes: {} } }), at('2026-12-27 14:30'));
   assert.ok(!/>-</.test(c._$.fields.innerHTML) && /90%/.test(c._$.fields.innerHTML));

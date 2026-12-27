@@ -103,7 +103,7 @@ visibility:
 | `motion`        | `calm`, `full`, `still`       | `calm`         | `calm` runs at full speed for 20 seconds, then slowly and with fewer frames, for wall tablets |
 | `clouds`        | boolean                       | `true`         | Draw the clouds |
 | `aurora_from`   | number                        | `0`            | Level that counts as visible. `0` is automatic: 20%, or the Kp needed at your latitude |
-| `language`      | `auto`, `en`, `it`            | `auto`         | `auto` follows Home Assistant |
+| `language`      | `auto`, `en`, `it`            | `auto`         | `auto` follows Home Assistant. 12 or 24 hours come from your Home Assistant profile |
 | `latitude`, `longitude` | number                | Home Assistant | Set both to show another place |
 | `time_zone`     | for example `Europe/Rome`     | Home Assistant | Time zone for that place |
 | `texts`         | object                        |                | See below |
