@@ -13,6 +13,7 @@ A Home Assistant dashboard card with a moon horizon, a month of moons and a scen
 - **Sky events:** a countdown bar on top, an animated diagram in the days before, and an animated effect on the night. During an eclipse the scene shows the real shadow, minute by minute, as seen from your home.
 - **Space station:** a light crosses your sky, then a lens opens on the station in orbit.
 - **Clouds:** drawn from your weather forecast, at the hours they are expected.
+- **Icons:** Material Design by default, or any icon set you have in Home Assistant, such as Font Awesome.
 - **Languages:** English and Italian. Every text can be rewritten.
 - Visual editor included. Stops when it is off screen, and respects reduced motion.
 
@@ -77,6 +78,18 @@ texts:
   ev_super: "Superluna!"
 ```
 
+Your own icons, here from Font Awesome:
+
+```yaml
+type: custom:mai-ha-lunar-card
+field_icons: true
+icons:
+  iss: fas:satellite
+  meteor: fas:meteor
+  harvest: fas:wheat-awn
+  dark: fas:eye-slash
+```
+
 See a scene now, without waiting for the real thing:
 
 ```yaml
@@ -117,6 +130,8 @@ Some are frequent, so they are announced late: earthshine a day before, a space 
 | `horizon` | boolean | `true` | The moon horizon |
 | `month` | boolean | `true` | The month of moons |
 | `fields` | list, see below | `[moonrise, moonset, dark]` | Values under the horizon. `[]` hides them |
+| `field_icons` | boolean | `false` | An icon next to each value |
+| `icons` | object | | Your own icons, see below |
 | `event_bar` | boolean | `true` | Countdown bar on top |
 | `event_days` | number | `10` | Announce events this many days before |
 | `diagram_days` | number | `3` | Open the diagram by itself this many days before |
@@ -137,9 +152,13 @@ Some are frequent, so they are announced late: earthshine a day before, a space 
 
 `fields` can hold `moonrise`, `moonset`, `dark`, `highest`, `elevation`, `azimuth`, `distance`, `age`, `new`, `full`, `sunset`, `sunrise` and `clouds`, in any order.
 
+## Icons
+
+The bar shows an icon for each event, and `field_icons` adds one to each value. Under `icons`, use the key of an event (`lunar`, `iss`) or of a value (`moonrise`, `dark`) and any icon name Home Assistant knows. That includes the sets added by a custom icon integration, with the prefix it uses, such as `fas:satellite`. `none` hides an icon. The visual editor has the usual icon picker for all of them.
+
 ## Live data
 
-Three things can't be calculated. They are optional, and **not tested with real data yet**.
+Three things can't be calculated. They are optional. The card was tested in Home Assistant 2026.2 with demo weather and made-up sensor values, **not with the real services yet**.
 
 **Clouds.** Any `weather` entity. The hourly forecast is used when the service has one, with its cloud percentage or, without it, the condition.
 
@@ -203,7 +222,7 @@ No dependencies and no build step. `dist/mai-ha-lunar-card.js` is the source.
 ### Releasing
 
 1. Bump `VERSION` in `dist/mai-ha-lunar-card.js` and commit.
-2. `git tag v0.1.0 && git push origin main v0.1.0`, or on GitHub: **Releases > Draft a new release**.
+2. `git tag v0.2.0 && git push origin main v0.2.0`, or on GitHub: **Releases > Draft a new release**.
 
 The release workflow tests the card and attaches it. HACS shows the release as the new version.
 

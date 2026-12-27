@@ -28,7 +28,7 @@ const context = {
 };
 vm.runInNewContext(readFileSync(new URL('../dist/mai-ha-lunar-card.js', import.meta.url), 'utf8'), context);
 const Card = registry.get('mai-ha-lunar-card');
-const { TEXTS, TEXT_GROUPS, EDITOR, EVENTS, DEFAULTS, MODES, moon, moonPhase, moonTimes, phases, night, darkSky, lunarEclipse, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, bite, tidy } = Card.lib;
+const { TEXTS, TEXT_GROUPS, EDITOR, EVENTS, FIELDS, DEFAULTS, MODES, ICONS, COLORS, editorSchema, moon, moonPhase, moonTimes, phases, night, darkSky, lunarEclipse, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, bite, tidy } = Card.lib;
 
 const MILAN = [45.4642, 9.19, 'Europe/Rome'], EDINBURGH = [55.9533, -3.1883, 'Europe/London'];
 const DAY = 864e5, HOUR = 36e5, MIN = 6e4;
@@ -197,14 +197,39 @@ test('every value under the horizon has an answer', () => {
   assert.ok(!/>-</.test(c._$.fields.innerHTML) && /90%/.test(c._$.fields.innerHTML));
 });
 
+test('icons: a default for everything, your own from any set, or none', () => {
+  for (const k of [...EVENTS, ...FIELDS]) assert.match(ICONS[k], /^mdi:[a-z0-9-]+$/, k);
+  for (const k of EVENTS) assert.match(COLORS[k], /^#[0-9a-f]{6}$/, k);
+  const bar = (icons) => card({ preview_event: 'iss', icons }, hass(MILAN), at('2026-12-27 14:30'))._$.bar.innerHTML;
+  assert.match(bar({}), /icon="mdi:space-station"/);
+  assert.match(bar({ iss: 'fas:satellite' }), /icon="fas:satellite"/);
+  assert.ok(!bar({ iss: 'none' }).includes('ha-icon'));
+  assert.ok(!bar({ iss: '"><img src=x>' }).includes('<img'));
+  const fields = (c) => card(c, hass(MILAN), at('2026-12-27 14:30'))._$.fields.innerHTML.split('ha-icon icon').length - 1;
+  assert.deepEqual([{}, { icons: { dark: 'fas:eye' } }, { field_icons: true }].map(fields), [0, 1, 3]);
+});
+
+test('every field of the visual editor has a label, in both languages', () => {
+  for (const lang of ['en', 'it']) {
+    const E = EDITOR[lang], X = TEXTS[lang], walk = (list) => list.flatMap((s) => (s.schema ? walk(s.schema) : [s]));
+    const all = walk([...editorSchema(E, X)]);
+    assert.ok(all.length > 150);
+    for (const s of all) {
+      assert.ok(s.label || E[s.name] || X[s.name], s.name);
+      for (const o of (s.selector.select || {}).options || []) assert.ok(o.label, `${s.name}: ${o.value}`);
+    }
+  }
+});
+
 test('configuration is checked, and saved without defaults', () => {
   assert.throws(() => new Card().setConfig({ motion: 'fast' }), /motion/);
   assert.throws(() => new Card().setConfig({ events: { comet: 'both' } }), /events/);
   assert.throws(() => new Card().setConfig({ events: { lunar: 'maybe' } }), /events\.lunar/);
+  assert.throws(() => new Card().setConfig({ icons: { rocket: 'mdi:rocket' } }), /icons/);
   /* YAML turns a bare off into false */
   const c = card({ events: { lunar: false } }, hass(MILAN), at('2028-12-31 16:52'));
   assert.equal(c._view.e.id, 'blue');
-  const saved = tidy({ type: 'custom:mai-ha-lunar-card', ...DEFAULTS, name: '', texts: {}, events: { lunar: 'both', iss: 'off' } });
+  const saved = tidy({ ...DEFAULTS, type: 'custom:mai-ha-lunar-card', name: '', texts: {}, icons: {}, events: { lunar: 'both', iss: 'off' } });
   assert.equal(JSON.stringify(saved), '{"type":"custom:mai-ha-lunar-card","events":{"iss":"off"}}');
   assert.deepEqual([...MODES], ['both', 'diagram', 'effect', 'off']);
 });

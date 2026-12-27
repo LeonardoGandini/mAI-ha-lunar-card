@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -161,7 +161,7 @@
       field_sunset: "Tramonto",
       field_sunrise: "Alba",
       field_clouds: "Nuvole",
-      dark_none: "Mai",
+      dark_none: "Assente",
       age_days: "{days} giorni",
       month_new: "Luna nuova {date}",
       month_full: "Luna piena {date}",
@@ -172,7 +172,7 @@
       bar_soon: "Tra {minutes} min",
       bar_now: "Adesso, fino alle {end}",
       bar_preview: "Anteprima",
-      cloud_note: "Nuvole {clouds}%, forse coperta",
+      cloud_note: "Nuvole {clouds}%, forse non si vede",
       ev_lunar_total: "Eclissi totale di luna",
       ev_lunar_partial: "Eclissi parziale di luna",
       ev_solar: "Eclissi di sole",
@@ -273,10 +273,10 @@
       _ev: "Sky events", event_bar: "Countdown bar on top", event_days: "Announce events this many days before", diagram_days: "Open the diagram this many days before",
       event_view: "Where the event scene goes", replace: "In place of the horizon", stack: "Above the horizon", event_color: "Bar color", event: "Each event has its own",
       motion: "Motion", full: "Full", calm: "Calm: full for 20 seconds, then slow", still: "Still", preview_event: "Preview an event (turn off when done)", none: "Off",
-      _pick: "What to show for each event", both: "Diagram before, effect on the night", diagram: "Diagram only", effect: "Effect only", off: "Never",
+      _pick: "What to show for each event", both: "Both: diagram, then effect", diagram: "Diagram only", effect: "Effect only", off: "Never",
       lunar: "Lunar eclipse", solar: "Solar eclipse", super: "Supermoon", blue: "Blue moon", black: "Black moon", harvest: "Harvest moon", shine: "Earthshine", meteor: "Meteor showers",
       pair: "Planets close together", occ: "Moon covers a planet", aurora: "Northern lights", iss: "Space station", season: "Equinox and solstice",
-      _live: "Live data (optional)", weather_entity: "Weather, for the clouds", clouds: "Draw clouds from the forecast", iss_entity: "Space station passes sensor", aurora_entity: "Northern lights sensor", aurora_from: "Northern lights from (0 = automatic)",
+      field_icons: "Icons next to the values", _icons: "Icons", _live: "Live data (optional)", weather_entity: "Weather, for the clouds", clouds: "Draw clouds from the forecast", iss_entity: "Space station passes sensor", aurora_entity: "Northern lights sensor", aurora_from: "Northern lights from (0 = automatic)",
       _t_moon: "Moon and month texts", _t_events: "Event names and bar texts", _t_scenes: "Event scene texts", _t_words: "Labels, planets and directions",
     },
     it: {
@@ -286,10 +286,10 @@
       _ev: "Eventi del cielo", event_bar: "Barra con il conto alla rovescia", event_days: "Annuncia gli eventi quanti giorni prima", diagram_days: "Apri il diagramma quanti giorni prima",
       event_view: "Dove va la scena dell'evento", replace: "Al posto dell'orizzonte", stack: "Sopra l'orizzonte", event_color: "Colore della barra", event: "Ogni evento ha il suo",
       motion: "Movimento", full: "Completo", calm: "Calmo: completo per 20 secondi, poi lento", still: "Fermo", preview_event: "Anteprima di un evento (da spegnere dopo)", none: "Spenta",
-      _pick: "Cosa mostrare per ogni evento", both: "Diagramma prima, effetto la notte stessa", diagram: "Solo diagramma", effect: "Solo effetto", off: "Mai",
+      _pick: "Cosa mostrare per ogni evento", both: "Entrambi: diagramma, poi effetto", diagram: "Solo diagramma", effect: "Solo effetto", off: "Mai",
       lunar: "Eclissi di luna", solar: "Eclissi di sole", super: "Superluna", blue: "Luna blu", black: "Luna nera", harvest: "Luna del raccolto", shine: "Luce cinerea", meteor: "Stelle cadenti",
       pair: "Pianeti vicini", occ: "La luna copre un pianeta", aurora: "Aurora boreale", iss: "Stazione spaziale", season: "Equinozi e solstizi",
-      _live: "Dati in tempo reale (facoltativi)", weather_entity: "Meteo, per le nuvole", clouds: "Disegna le nuvole previste", iss_entity: "Sensore passaggi stazione spaziale", aurora_entity: "Sensore aurora boreale", aurora_from: "Aurora boreale da (0 = automatico)",
+      field_icons: "Icone accanto ai valori", _icons: "Icone", _live: "Dati in tempo reale (facoltativi)", weather_entity: "Meteo, per le nuvole", clouds: "Disegna le nuvole previste", iss_entity: "Sensore passaggi stazione spaziale", aurora_entity: "Sensore aurora boreale", aurora_from: "Aurora boreale da (0 = automatico)",
       _t_moon: "Testi luna e mese", _t_events: "Nomi degli eventi e testi della barra", _t_scenes: "Testi delle scene", _t_words: "Etichette, pianeti e direzioni",
     },
   };
@@ -302,7 +302,7 @@
   const MODES = ["both", "diagram", "effect", "off"];
   const FIELDS = ["moonrise", "moonset", "dark", "highest", "elevation", "azimuth", "distance", "age", "new", "full", "sunset", "sunrise", "clouds"];
   const DEFAULTS = {
-    language: "auto", show_header: true, horizon: true, month: true, fields: ["moonrise", "moonset", "dark"],
+    language: "auto", show_header: true, horizon: true, month: true, fields: ["moonrise", "moonset", "dark"], field_icons: false,
     event_bar: true, event_days: 10, diagram_days: 3, event_view: "replace", event_color: "event", motion: "calm", preview_event: "none",
     clouds: true, aurora_from: 0,
   };
@@ -620,7 +620,6 @@
   /* Finding the events                                                  */
   /* ------------------------------------------------------------------ */
   const EVENTS = ["lunar", "solar", "super", "blue", "black", "harvest", "shine", "meteor", "pair", "occ", "aurora", "iss", "season"];
-  const LIVE = ["aurora", "iss"];
   /* Which one wins when two fall together, how many days ahead it may be announced, and its color */
   const RANK = { solar: 13, lunar: 12, aurora: 11, occ: 10, iss: 9, super: 8, blue: 7, pair: 6, harvest: 5, meteor: 4, black: 3, season: 2, shine: 1 };
   const AHEAD = { shine: 1, iss: 0.5, aurora: 0 };
@@ -780,6 +779,13 @@
     lunar: "#b5472c", solar: "#ffd45e", super: "#f3e4ba", blue: "#3b78c9", black: "#04050f", harvest: "#eb9b45", shine: "#5b73b3",
     meteor: "#6456c4", pair: "#f79b6d", occ: "#a9d6f4", aurora: "#41d391", iss: "#ffd86b", season: "#86c98f",
   };
+  /* Any icon Home Assistant knows can replace these, also from custom icon sets */
+  const ICONS = {
+    lunar: "mdi:moon-waning-gibbous", solar: "mdi:weather-sunny", super: "mdi:moon-full", blue: "mdi:circle-double", black: "mdi:moon-new", harvest: "mdi:barley", shine: "mdi:moon-waxing-crescent",
+    meteor: "mdi:star-shooting", pair: "mdi:creation", occ: "mdi:telescope", aurora: "mdi:aurora", iss: "mdi:space-station", season: "mdi:sun-angle",
+    moonrise: "mdi:weather-moonset-up", moonset: "mdi:weather-moonset-down", dark: "mdi:weather-night", highest: "mdi:arrow-collapse-up", elevation: "mdi:angle-acute", azimuth: "mdi:compass-outline",
+    distance: "mdi:map-marker-distance", age: "mdi:calendar-clock", new: "mdi:moon-new", full: "mdi:moon-full", sunset: "mdi:weather-sunset-down", sunrise: "mdi:weather-sunset-up", clouds: "mdi:weather-partly-cloudy",
+  };
   const GROUND = "#10132e", N1 = "#0c1130", N2 = "#242c66", PLANET = { venus: "#fff4cf", mars: "#ff8a5a", jupiter: "#ffdfb0", saturn: "#f1d38f" };
 
   /* Sky color at the top and at the horizon, by sun height */
@@ -916,6 +922,15 @@
       }
     }
     g.globalAlpha = clamp(a); g.drawImage(PUFF, x - w / 2, y - w * 0.23, w, w * 0.46); g.globalAlpha = 1;
+  };
+
+  /* Clouds drifting across a scene, by cloud cover in percent */
+  const veil = (g, t, cover) => {
+    if (cover === null || cover === undefined || cover <= 20) return;
+    for (let i = 0; i < 9; i++) {
+      const w = 130 + rnd(i + 30) * 120, far = R - L + w;
+      cloud(g, L - w / 2 + ((rnd(i + 10) * far + t * (3 + rnd(i) * 4)) % far), T + 50 + rnd(i + 20) * 130, w, ((cover - 20) / 80) * 0.8);
+    }
   };
 
   /* ------------------------------------------------------------------ */
@@ -1343,7 +1358,7 @@
           fillBg(g, "#0a1034", "#4a4a90"); stars(g, t, 80, 0.7);
           const a = []; for (let i = 0; i <= 26; i++) a.push(at(p - i * 0.013));
           for (let i = 0; i < 26; i++) line(g, [a[i], a[i + 1]], `rgba(255,244,205,${(0.7 * (1 - i / 26) ** 1.6).toFixed(3)})`, 3 * (1 - i / 30));
-          glow(g, ...a[0], 26, "#fff4cf", 0.9); disc(g, ...a[0], 3.4, "#fff"); hills(g, 196, "#1a1c48", 1.3, 8); hills(g, 210, "#0c0e28", 2, 6);
+          glow(g, ...a[0], 26, "#fff4cf", 0.9); disc(g, ...a[0], 3.4, "#fff"); veil(g, t, s.cloud); hills(g, 196, "#1a1c48", 1.3, 8); hills(g, 210, "#0c0e28", 2, 6);
         }
         if (open > 0) {
           const [ox, oy] = at(0.5), far = Math.hypot(Math.max(ox - L, R - ox), H - T) + 10, z = clamp((q - 6) / 15), r = far * open ** 1.5;
@@ -1427,7 +1442,7 @@
   const CSS = `
     :host{display:block}
     [hidden]{display:none!important}
-    ha-card{overflow:hidden;background:${GROUND};color:#fff;--dim:rgba(255,255,255,.82)}
+    ha-card{overflow:hidden;background:${GROUND};background-clip:padding-box;color:#fff;--dim:rgba(255,255,255,.82)}
     .scene{position:relative;overflow:hidden;display:block}
     canvas{display:block;width:100%}
     .hd{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;gap:12px;padding:14px 16px 0;pointer-events:none}
@@ -1442,12 +1457,15 @@
     .fields div{font-size:15px;font-weight:500;line-height:1.35;font-variant-numeric:tabular-nums}
     .fields span{display:block;font-size:12px;font-weight:400;color:var(--dim)}
     .fields div:nth-child(3n+2){text-align:center}.fields div:nth-child(3n){text-align:right}
+    ha-icon{--mdc-icon-size:20px;display:inline-flex;flex:none}ha-icon:not(:defined){display:none}
+    .fields ha-icon{--mdc-icon-size:16px;vertical-align:-3px;margin-right:5px}
     .fields i{display:inline-block;width:12px;height:3px;border-radius:2px;background:#8f9bff;vertical-align:3px;margin-right:5px}
     .month{border-top:1px solid rgba(255,255,255,.14);padding-top:10px}
     .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 16px;font-size:13px;line-height:1.45;min-height:19px}
     .row b{font-weight:500}.row span{color:var(--dim)}.row :last-child{text-align:right}
     #mo canvas{cursor:pointer;touch-action:pan-y}
     .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;width:100%;box-sizing:border-box;margin:0;border:0;padding:8px 14px 8px 16px;font:inherit;font-size:14px;line-height:1.45;text-align:left;cursor:pointer}
+    .bar ha-icon{margin:-2px -2px -2px 0}
     .bar b{font-weight:500}.bar span{font-size:13px;margin-left:auto;text-align:right}
     .bar svg{flex:none;transition:transform .2s}.bar[aria-expanded=true] svg{transform:rotate(180deg)}
     .bar path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1461,6 +1479,12 @@
     <div class="fields" id="fields"></div>
     <div class="month" id="mo"><div class="row" aria-live="polite"></div><canvas tabindex="0" role="slider"></canvas></div>
   </ha-card>`;
+  /* Event searches are shared, so several cards on a dashboard don't repeat them */
+  const SHARED = new Map();
+  function shared(key, make) {
+    if (!SHARED.has(key)) { if (SHARED.size > 60) SHARED.clear(); SHARED.set(key, make()); }
+    return SHARED.get(key);
+  }
   const put = (n, html) => { if (n._html !== html) { n._html = html; n.innerHTML = html; } };
 
   class MaiHaLunarCard extends HTMLElement {
@@ -1495,7 +1519,8 @@
       /* YAML reads a bare off as false */
       const events = Object.fromEntries(Object.entries(config.events || {}).map(([k, v]) => [k, v === false ? "off" : v]));
       Object.entries(events).forEach(([k, v]) => { check("events", k, EVENTS); check(`events.${k}`, v, MODES); });
-      this._config = { ...DEFAULTS, ...config, events, texts: config.texts || {} };
+      Object.keys(config.icons || {}).forEach((k) => check("icons", k, Object.keys(ICONS)));
+      this._config = { ...DEFAULTS, ...config, events, texts: config.texts || {}, icons: config.icons || {} };
       this._cache = {}; this._manual = null; this._opened = 0;
       this._subscribe();
       this._update();
@@ -1636,7 +1661,7 @@
         const c = this._config, s = c.iss_entity && this._hass.states[c.iss_entity], real = s && nextPass((s.attributes || {}).passes, now), t = (n.dusk || n.mid) + 50 * MIN;
         return real || { id, uid: "iss-sample", t, start: t, max: t + 170e3, end: t + 330e3, from: [258, 10], top: [338, 62], to: [74, 12] };
       }
-      return this._once("preview", [id, p.lat, p.lon, dayNumber(now, p.tz)].join(), () => {
+      return shared(["preview", id, p.lat, p.lon, p.tz, dayNumber(now, p.tz)].join(), () => {
         for (let a = now; a < now + 2600 * DAY; a += 200 * DAY) { const e = findEvents(a, a + 200 * DAY, p.lat, p.lon, p.tz, [id]).find((q) => q.end > now); if (e) return e; }
         return null;
       });
@@ -1663,6 +1688,12 @@
     _day(ms, tz, o = { month: "short", day: "numeric" }) { return new Intl.DateTimeFormat(this._lang(), { ...o, timeZone: tz }).format(ms); }
     _km(v) { const mi = ((this._hass.config || {}).unit_system || {}).length === "mi"; return `${this._number(Math.round((mi ? v * 0.621371 : v) / 100) * 100)} ${mi ? "mi" : "km"}`; }
     _dir(az) { return this._raw(`dir_${["n", "ne", "e", "se", "s", "sw", "w", "nw"][Math.round(mod(az) / 45) % 8]}`); }
+
+    /* `none` hides an icon */
+    _icon(k) {
+      const own = this._config.icons[k], name = own === undefined || own === null || own === "" ? ICONS[k] : own;
+      return name && name !== "none" ? `<ha-icon icon="${esc(name)}" aria-hidden="true"></ha-icon>` : "";
+    }
 
     /* Values that can be used inside the texts of an event */
     _vars(e, p) {
@@ -1713,7 +1744,7 @@
       const base = { name: p.name, time: this._time(now, p.tz), moonrise: this._time(rise, p.tz), moonset: this._time(set, p.tz), moon_lit: Math.round(m.lit * 100) };
 
       /* Which event, and what to show of it */
-      const day = dayNumber(now, p.tz), known = this._once("events", `${place},${day}`, () => findEvents(now - 2 * DAY, now + Math.max(34, Math.min(90, +c.event_days || 0) + 2) * DAY, p.lat, p.lon, p.tz));
+      const day = dayNumber(now, p.tz), ahead = Math.max(34, Math.min(90, +c.event_days || 0) + 2), known = shared(["events", place, day, ahead].join(), () => findEvents(now - 2 * DAY, now + ahead * DAY, p.lat, p.lon, p.tz));
       const live = [], iss = c.iss_entity && this._hass.states[c.iss_entity];
       if (iss) { const e = nextPass((iss.attributes || {}).passes, now - MIN); if (e) live.push(e); }
       const aurora = this._aurora(now, p, n);
@@ -1723,7 +1754,7 @@
       if (trial) hit = { e: trial, phase: phaseOf(trial, now, c) === "now" ? "now" : "night" };
       const view = this._view = { open: false, now, p, m };
       if (hit) {
-        const e = this._enrich(hit.e, p), mode = trial ? "both" : modeOf(c, e.id), tonight = hit.phase === "now" || hit.phase === "night", mine = this._manual && this._manual.uid === e.uid ? this._manual : null;
+        const e = this._enrich(hit.e, p), mode = trial && modeOf(c, e.id) === "off" ? "both" : modeOf(c, e.id), tonight = hit.phase === "now" || hit.phase === "night", mine = this._manual && this._manual.uid === e.uid ? this._manual : null;
         const auto = mode === "both" ? (tonight ? "effect" : "diagram") : mode;
         Object.assign(view, { e, phase: hit.phase, both: mode === "both", open: mine ? mine.open : tonight || (hit.phase === "near" && mode !== "effect"), side: mine && mode === "both" ? mine.side : auto, vars: { ...this._vars(e, p) } });
       }
@@ -1732,7 +1763,7 @@
       if (view.e) {
         const title = this._title(view.e, view.vars), bg = !c.event_color || c.event_color === "event" ? COLORS[view.e.id] : toHexColor(c.event_color, COLORS[view.e.id]);
         bar.style.background = bg; bar.style.color = inkOn(bg); bar.setAttribute("aria-expanded", view.open);
-        put(bar, `<b>${esc(title)}</b><span>${esc(this._countdown(view.e, view.phase, now, p, view.vars))}</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>`);
+        put(bar, `${this._icon(view.e.id)}<b>${esc(title)}</b><span>${esc(this._countdown(view.e, view.phase, now, p, view.vars))}</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>`);
         view.title = title;
       }
       ev.hidden = !view.open;
@@ -1761,12 +1792,12 @@
 
       const list = c.fields || [];
       fields.hidden = !list.length;
-      if (list.length) put(fields, list.map((f) => `<div><span>${f === "dark" ? "<i></i>" : ""}${esc(this._raw(`field_${f}`))}</span>${esc(this._field(f, now, p, m, n, rise, set))}</div>`).join(""));
+      if (list.length) put(fields, list.map((f) => `<div><span>${c.field_icons || c.icons[f] ? this._icon(f) : ""}${f === "dark" ? "<i></i>" : ""}${esc(this._raw(`field_${f}`))}</span>${esc(this._field(f, now, p, m, n, rise, set))}</div>`).join(""));
 
       mo.hidden = !c.month;
       if (c.month) {
         view.month = this._once("month", `${place},${day}`, () => this._monthData(now, p));
-        view.marks = this._once("marks", `${place},${day},${JSON.stringify(c.events)}`, () => known.filter((e) => modeOf(c, e.id) !== "off").map((e) => ({ e, i: dayNumber(e.allDay ? e.t : e.start, p.tz) - day })).filter((q) => q.i >= 0 && q.i < 30));
+        view.marks = this._once("marks", `${place},${day}`, () => known.filter((e) => modeOf(c, e.id) !== "off").map((e) => ({ e, i: dayNumber(e.allDay ? e.t : e.start, p.tz) - day })).filter((q) => q.i >= 0 && q.i < 30));
         this._monthText(view, p);
       }
       this._bake(view);
@@ -1775,12 +1806,13 @@
     }
 
     _field(f, now, p, m, n, rise, set) {
-      const time = (t) => this._time(t, p.tz), soon = (t) => (t === null ? "-" : t - now > 18 * HOUR ? `${this._day(t, p.tz, { weekday: "short" })} ${time(t)}` : time(t));
+      /* Times never break in the middle, a range may break after its hyphen */
+      const time = (t) => this._time(t, p.tz).replace(/\s/g, "\u00a0"), soon = (t) => (t === null ? "-" : t - now > 18 * HOUR ? `${this._day(t, p.tz, { weekday: "short" })} ${time(t)}` : time(t));
       const slow = (name, make) => this._once(name, `${p.lat},${p.lon},${Math.floor(now / (10 * MIN))}`, make);
       switch (f) {
         case "moonrise": return soon(rise);
         case "moonset": return soon(set);
-        case "dark": { const d = slow("dark", () => darkSky(now, p.lat, p.lon)); return d ? `${time(d.start)}-${time(d.end)}` : this._raw("dark_none"); }
+        case "dark": { const d = slow("dark", () => darkSky(now, p.lat, p.lon)); return d ? `${time(d.start)}-\u200b${time(d.end)}` : this._raw("dark_none"); }
         case "highest": {
           const t = slow("highest", () => { const g = (x) => moonEl(x + 5 * MIN, p.lat, p.lon) - moonEl(x - 5 * MIN, p.lat, p.lon); return (changes(g, now, now + 26 * HOUR, 30 * MIN).find((q) => !q.up) || {}).t; });
           return t ? `${time(t)}, ${Math.round(moonEl(t, p.lat, p.lon))}°` : "-";
@@ -1958,16 +1990,14 @@
       g.save(); g.translate(x0, y0); g.scale(k, k);
       const live = v.phase === "now" && now >= e.start && now <= e.end;
       const s = {
-        e, now, live, lat: p.lat, month: e.month, points: this._points(),
+        e, now, live, lat: p.lat, cloud: v.cloud, month: e.month, points: this._points(),
         v: (key, swap) => this._tr(key, swap, v.vars), time: (t) => this._time(t, p.tz), day: (t, o) => this._day(t, p.tz, o), km: (x) => this._km(x), num: (x, d) => this._number(x, d), dir: (a) => this._dir(a),
         minutes: (t) => { const q = parts(t, p.tz); return q.hour * 60 + q.minute; },
         hour: (t) => { const q = parts(t, p.tz).hour; return (this._hass.locale || {}).time_format === "12" ? `${q % 12 || 12}${q < 12 ? "a" : "p"}` : String(q).padStart(2, "0"); },
         shadow: (t) => shadow(t, p.lat, p.lon), bite: (t) => bite(t, p.lat, p.lon),
       };
       const said = [].concat(SCENES[e.id][v.side](g, this._clock, s));
-      if (v.cloud !== null && v.cloud !== undefined && v.cloud > 20) {
-        for (let i = 0; i < 9; i++) { const cw = 130 + rnd(i + 30) * 120, far = R - L + cw; cloud(g, L - cw / 2 + ((rnd(i + 10) * far + this._clock * (3 + rnd(i) * 4)) % far), T + 50 + rnd(i + 20) * 130, cw, ((v.cloud - 20) / 80) * 0.8); }
-      }
+      if (e.id !== "iss") veil(g, this._clock, v.cloud);
       g.restore();
       put(node.querySelector(".big"), esc(said[1] || v.title)); put(node.querySelector(".hd .sub"), esc(said[0]));
       const label = `${said[1] || v.title}, ${said[0]}`;
@@ -2000,6 +2030,7 @@
   /* ------------------------------------------------------------------ */
   /* Visual editor, built on Home Assistant's own form                   */
   /* ------------------------------------------------------------------ */
+  const EVENT_DEFAULTS = Object.fromEntries(EVENTS.map((id) => [id, "both"]));
   function editorSchema(E, X) {
     const toggle = (name) => ({ name, selector: { boolean: {} } }), days = (name, max) => ({ name, selector: { number: { min: 0, max, step: 1, mode: "box" } } });
     const entity = (name, domain) => ({ name, selector: { entity: { filter: [{ domain }] } } });
@@ -2011,6 +2042,7 @@
       { type: "expandable", title: E._moon, icon: "mdi:moon-waning-crescent", schema: [
         toggle("show_header"), toggle("horizon"), toggle("month"),
         { name: "fields", selector: { select: { multiple: true, mode: "dropdown", options: FIELDS.map((value) => ({ value, label: X[`field_${value}`] })) } } },
+        toggle("field_icons"),
       ] },
       { type: "expandable", title: E._ev, icon: "mdi:creation", schema: [
         toggle("event_bar"),
@@ -2018,6 +2050,7 @@
         choice("preview_event", ["none", ...EVENTS]),
       ] },
       { type: "expandable", name: "events", title: E._pick, icon: "mdi:star-shooting", schema: [{ type: "grid", name: "", schema: EVENTS.map((id) => choice(id, MODES)) }] },
+      { type: "expandable", name: "icons", title: E._icons, icon: "mdi:shape-outline", schema: [{ type: "grid", name: "", schema: [...EVENTS, ...FIELDS].map((name) => ({ name, label: name in EVENT_DEFAULTS ? E[name] : X[`field_${name}`], selector: { icon: { placeholder: ICONS[name] } } })) }] },
       { type: "expandable", title: E._live, icon: "mdi:satellite-variant", schema: [entity("weather_entity", "weather"), toggle("clouds"), entity("iss_entity", "sensor"), entity("aurora_entity", "sensor"), days("aurora_from", 100)] },
       texts("moon", "mdi:moon-full"), texts("events", "mdi:calendar-star"), texts("scenes", "mdi:movie-open-star-outline"), texts("words", "mdi:format-letter-case"),
       { type: "expandable", title: E._loc, icon: "mdi:map-marker-outline", schema: [
@@ -2030,14 +2063,14 @@
     ];
   }
 
-  const EVENT_DEFAULTS = Object.fromEntries(EVENTS.map((id) => [id, "both"]));
   /* Keep the YAML short: drop empty fields and defaults */
   function tidy(value) {
     const keep = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== "" && v !== null && v !== undefined));
-    const config = keep({ ...value, texts: keep(value.texts), events: Object.fromEntries(Object.entries(keep(value.events)).filter(([, v]) => v !== "both")) });
-    for (const k of ["texts", "events"]) if (!Object.keys(config[k]).length) delete config[k];
+    const config = keep({ ...value, texts: keep(value.texts), icons: keep(value.icons), events: Object.fromEntries(Object.entries(keep(value.events)).filter(([, v]) => v !== "both")) });
+    for (const k of ["texts", "icons", "events"]) if (!Object.keys(config[k]).length) delete config[k];
     for (const [k, v] of Object.entries(DEFAULTS)) if (JSON.stringify(config[k]) === JSON.stringify(v)) delete config[k];
-    return config;
+    const { type, ...rest } = config;
+    return type ? { type, ...rest } : rest;
   }
 
   class MaiHaLunarCardEditor extends HTMLElement {
@@ -2061,17 +2094,17 @@
         const E = EDITOR[lang], X = TEXTS[lang];
         this._lang = lang;
         this._form.schema = editorSchema(E, X);
-        this._form.computeLabel = (s) => E[s.name] || (X[s.name] ? s.name.replace(/_/g, " ") : s.title || s.name);
+        this._form.computeLabel = (s) => s.label || E[s.name] || (X[s.name] ? s.name.replace(/_/g, " ") : s.title || s.name);
         this._form.computeHelper = (s) => (X[s.name] ? `${E._default}: ${X[s.name]}` : undefined);
       }
       this._form.hass = this._hass;
       const data = { ...DEFAULTS, ...this._config };
-      this._form.data = { ...data, texts: data.texts || {}, events: { ...EVENT_DEFAULTS, ...data.events } };
+      this._form.data = { ...data, texts: data.texts || {}, icons: data.icons || {}, events: { ...EVENT_DEFAULTS, ...data.events } };
     }
   }
 
   MaiHaLunarCard.lib = {
-    VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
+    VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, ICONS, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
     lunarEclipse, solarEclipse, bite, cover, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, clearSky, wallTime, dayNumber, parts, inkOn, editorSchema, tidy,
   };
 
