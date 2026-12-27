@@ -1,0 +1,210 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// The card is a plain browser script. These stand-ins let the whole card run and draw without a browser.
+const paint = () => new Proxy({}, {
+  get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 6.3 }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop(at, c) { assert.ok(at >= 0 && at <= 1 && !/NaN|undefined/.test(c), `gradient ${at} ${c}`); } })
+    : (...a) => { for (const v of a) assert.ok(typeof v !== 'number' || Number.isFinite(v), `${String(k)}(${a})`); }),
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+class Node {
+  constructor() { this.style = {}; this.kids = {}; this.attributes = {}; this.innerHTML = ''; this.ctx = paint(); }
+  addEventListener() {}
+  setAttribute(k, v) { this.attributes[k] = v; }
+  getAttribute(k) { return this.attributes[k]; }
+  getContext() { return this.ctx; }
+  querySelector(q) { return (this.kids[q] ??= new Node()); }
+  querySelectorAll() { return []; }
+  getElementById(q) { return this.querySelector(q); }
+}
+const registry = new Map();
+const context = {
+  HTMLElement: class extends Node { get isConnected() { return true; } attachShadow() { return (this.shadowRoot = new Node()); } },
+  CustomEvent: class {}, window: { devicePixelRatio: 1 }, console: { info() {}, warn() {} }, document: { createElement: () => new Node() },
+  getComputedStyle: () => ({ fontFamily: 'sans-serif' }), requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, Intl, Date, Math,
+  customElements: { get: (k) => registry.get(k), define: (k, v) => registry.set(k, v) },
+};
+vm.runInNewContext(readFileSync(new URL('../dist/mai-ha-lunar-card.js', import.meta.url), 'utf8'), context);
+const Card = registry.get('mai-ha-lunar-card');
+const { TEXTS, TEXT_GROUPS, EDITOR, EVENTS, DEFAULTS, MODES, moon, moonPhase, moonTimes, phases, night, darkSky, lunarEclipse, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, bite, tidy } = Card.lib;
+
+const MILAN = [45.4642, 9.19, 'Europe/Rome'], EDINBURGH = [55.9533, -3.1883, 'Europe/London'];
+const DAY = 864e5, HOUR = 36e5, MIN = 6e4;
+const at = (text) => Date.parse(`${text}Z`.replace(' ', 'T'));
+const near = (ms, text, minutes = 1) => assert.ok(Math.abs(ms - at(text)) <= minutes * MIN, `expected ${text}, got ${new Date(ms).toISOString()}`);
+const hass = (place, states = {}, language = 'en') => ({
+  language, locale: { number_format: 'language', time_format: '24' }, states,
+  config: { latitude: place[0], longitude: place[1], time_zone: place[2], location_name: 'Home', unit_system: { length: 'km' } },
+});
+function card(config, h, now, width = 420) {
+  const c = new Card();
+  c.previewNow = now; c._width = width;
+  c.setConfig(config);
+  c.hass = h;
+  return c;
+}
+
+test('moonrise and moonset, checked with the ephem library', () => {
+  const reference = [
+    [MILAN, '2026-12-27 12:00', '2026-12-27 20:15:07', '2026-12-28 09:58:54'],
+    [MILAN, '2027-03-03 12:00', '2027-03-04 04:14:35', '2027-03-03 12:07:20'],
+    [MILAN, '2027-06-19 12:00', '2027-06-19 20:04:52', '2027-06-20 04:24:08'],
+    [MILAN, '2027-10-09 12:00', '2027-10-09 14:14:38', '2027-10-10 00:04:07'],
+    [EDINBURGH, '2026-12-27 12:00', '2026-12-27 20:44:52', '2026-12-28 11:03:05'],
+    [EDINBURGH, '2027-03-03 12:00', '2027-03-04 05:58:55', '2027-03-04 13:13:07'],
+    [EDINBURGH, '2027-06-19 12:00', '2027-06-19 22:04:14', '2027-06-20 04:08:36'],
+    [EDINBURGH, '2027-10-09 12:00', '2027-10-09 15:43:05', '2027-10-10 00:20:50'],
+  ];
+  for (const [place, from, rise, set] of reference) {
+    const list = moonTimes(at(from), at(from) + 30 * HOUR, place[0], place[1]);
+    near(list.find((q) => q.up).t, rise, 0.5);
+    near(list.find((q) => !q.up).t, set, 0.5);
+  }
+});
+
+test('new and full moons', () => {
+  const a = at('2027-01-01 00:00'), [fresh] = phases(a, a + 20 * DAY, 0), [full] = phases(a, a + 30 * DAY, 180);
+  near(fresh, '2027-01-07 20:24');
+  near(full, '2027-01-22 12:17');
+  assert.deepEqual([0, 180].map((k) => phases(a, a + 365 * DAY, k).length), [13, 12]);
+});
+
+test('phase names: new, full and quarters only around the exact moment', () => {
+  assert.deepEqual([0, 6, 20, 90, 100, 175, 180, 200, 270, 300, 355].map(moonPhase), ['moon_new', 'moon_new', 'moon_waxing_crescent', 'moon_first_quarter', 'moon_waxing_gibbous',
+    'moon_full', 'moon_full', 'moon_waning_gibbous', 'moon_last_quarter', 'moon_waning_crescent', 'moon_new']);
+});
+
+test('the night runs from solar noon to solar noon', () => {
+  const n = night(at('2026-12-27 14:30'), ...MILAN);
+  near(n.set, '2026-12-27 15:46', 1);
+  near(n.rise, '2026-12-28 07:02', 1);
+  assert.equal(n.end - n.start, DAY);
+  assert.equal(night(at('2026-12-21 12:00'), 78.2, 15.6).set, null);
+});
+
+test('dark sky: no sun, no twilight, no moon', () => {
+  const d = darkSky(at('2026-12-27 14:30'), ...MILAN);
+  near(d.start, '2026-12-27 17:34', 1);
+  near(d.end, '2026-12-27 20:15', 1);
+  assert.equal(darkSky(at('2027-06-21 12:00'), ...EDINBURGH), null);
+});
+
+test('total lunar eclipse of December 31, 2028', () => {
+  const e = lunarEclipse(phases(at('2028-12-25 00:00'), at('2029-01-05 00:00'), 180)[0]);
+  assert.ok(e.mag > 1.24 && e.mag < 1.26);
+  near(e.u1, '2028-12-31 15:07'); near(e.u2, '2028-12-31 16:16'); near(e.max, '2028-12-31 16:52'); near(e.u3, '2028-12-31 17:28', 1.5); near(e.u4, '2028-12-31 18:36', 1.5);
+});
+
+test('solar eclipse of August 2, 2027 in both cities', () => {
+  const find = (p) => findEvents(at('2027-07-30 00:00'), at('2027-08-05 00:00'), ...p, ['solar'])[0], m = find(MILAN), e = find(EDINBURGH);
+  near(m.start, '2027-08-02 08:02'); near(m.max, '2027-08-02 09:08'); near(m.end, '2027-08-02 10:17', 1.5);
+  assert.equal(Math.round(m.covered * 100), 62);
+  assert.equal(Math.round(e.covered * 100), 27);
+  /* The moon comes in from the right and covers the lower part */
+  const start = bite(m.start + 5 * MIN, ...MILAN), mid = bite(m.max, ...MILAN);
+  assert.ok(start.x > 0 && mid.y < 0);
+});
+
+test('two years of events in Milan', () => {
+  const day = (ms) => new Intl.DateTimeFormat('sv', { timeZone: MILAN[2], dateStyle: 'short' }).format(ms);
+  const list = [...findEvents(at('2026-12-27 00:00'), at('2029-01-05 00:00'), ...MILAN)].filter((e) => !['shine', 'meteor', 'season'].includes(e.id)).map((e) => `${e.id} ${day(e.start)}`);
+  assert.deepEqual(list, ['super 2027-01-22', 'pair 2027-05-08', 'solar 2027-08-02', 'black 2027-08-31', 'harvest 2027-09-15', 'pair 2027-11-24', 'lunar 2028-01-12', 'solar 2028-01-26',
+    'super 2028-02-10', 'super 2028-03-10', 'occ 2028-05-25', 'lunar 2028-07-06', 'harvest 2028-10-03', 'pair 2028-11-10', 'blue 2028-12-31', 'lunar 2028-12-31']);
+});
+
+test('the best hours for the Quadrantids', () => {
+  const [e] = findEvents(at('2027-01-01 00:00'), at('2027-01-10 00:00'), ...MILAN, ['meteor']);
+  assert.equal(e.shower, 'quadrantids');
+  near(e.max, '2027-01-04 03:30', 45);
+  assert.ok(e.start < e.max && e.max < e.end && e.lit < 0.15 && !e.up);
+});
+
+test('places near the poles and in the south work too', () => {
+  const north = findEvents(at('2026-12-27 00:00'), at('2027-12-31 00:00'), 78.2, 15.6, 'Arctic/Longyearbyen'), south = findEvents(at('2027-01-01 00:00'), at('2027-12-31 00:00'), -33.87, 151.2, 'Australia/Sydney', ['harvest']);
+  assert.ok(north.length > 3);
+  assert.equal(new Date(south[0].t).getUTCMonth(), 2);
+});
+
+test('when an event is announced, explained and shown', () => {
+  const e = { id: 'super', start: 100 * DAY, end: 100.5 * DAY }, c = { ...DEFAULTS, events: {} }, p = (days, q = c, ev = e) => phaseOf(ev, days * DAY, q);
+  assert.deepEqual([80, 91, 97.5, 99.6, 100.2, 101].map((d) => p(d)), [null, 'soon', 'near', 'night', 'now', null]);
+  assert.equal(p(91, { ...c, event_days: 5 }), null);
+  /* Frequent events are only announced shortly before */
+  assert.equal(p(98.9, c, { ...e, id: 'shine' }), null);
+  assert.equal(p(99.6, c, { ...e, id: 'iss' }), 'soon');
+  const list = [{ id: 'blue', start: 100 * DAY, end: 101 * DAY }, { id: 'lunar', start: 100.1 * DAY, end: 100.2 * DAY }];
+  assert.equal(pickEvent(list, 99 * DAY, c).e.id, 'lunar');
+  assert.equal(pickEvent(list, 100.5 * DAY, c).e.id, 'blue');
+  assert.equal(pickEvent(list, 99 * DAY, { ...c, events: { lunar: 'off' } }).e.id, 'blue');
+});
+
+test('space station passes from an N2YO list', () => {
+  const pass = (start) => ({ startAz: 255.1, startEl: 10, startUTC: start, maxAz: 340, maxEl: 62.4, maxUTC: start + 170, endAz: 74, endEl: 11, endUTC: start + 330 });
+  const e = nextPass([pass(3000), pass(1000), pass(2000)], 1400e3);
+  assert.equal(e.start, 2000e3);
+  assert.equal(e.top[1], 62.4);
+  assert.equal(nextPass(undefined, 0), null);
+  assert.equal(nextPass([{ startUTC: 5 }], 0), null);
+});
+
+test('activity needed for northern lights', () => {
+  assert.equal(kpNeeded(...EDINBURGH), 5);
+  assert.equal(kpNeeded(...MILAN), 9);
+});
+
+test('English and Italian have the same texts, values and editor labels', () => {
+  const values = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  assert.equal(Object.keys(TEXTS.en).join(), Object.keys(TEXTS.it).join());
+  for (const k of Object.keys(TEXTS.en)) assert.equal(values(TEXTS.en[k]), values(TEXTS.it[k]), k);
+  assert.equal(Object.keys(EDITOR.en).join(), Object.keys(EDITOR.it).join());
+  assert.equal(Object.values(TEXT_GROUPS).flatMap((g) => [...g]).sort().join(), Object.keys(TEXTS.en).sort().join());
+});
+
+test('no unfinished text and no long dashes on any card', () => {
+  assert.ok(!/\u2014/.test(JSON.stringify([TEXTS, EDITOR])));
+});
+
+test('every event draws its diagram and its effect, in both languages', () => {
+  for (const [place, language, width] of [[MILAN, 'it', 300], [EDINBURGH, 'en', 900]]) for (const id of EVENTS) {
+    const c = card({ preview_event: id }, hass(place, {}, language), at('2026-12-27 14:30'), width), ev = c._$.ev;
+    assert.equal(c._view.e.id, id);
+    for (const side of ['diagram', 'effect']) {
+      c._choose({ open: true, side });
+      for (const t of [0.7, 6.5, 13, 21]) {
+        c._clock = t; c._paint(c._view);
+        const said = ev.querySelector('.hd .sub').innerHTML + ev.querySelector('.big').innerHTML;
+        assert.ok(said.length > 5 && !/[{}]|undefined|NaN/.test(said), `${id} ${side} ${language}: ${said}`);
+      }
+    }
+  }
+});
+
+test('the card through a whole eclipse day', () => {
+  const seen = new Set(), c = card({}, hass(MILAN), at('2028-12-28 12:00'));
+  for (let t = at('2028-12-28 12:00'); t < at('2029-01-01 12:00'); t += 47 * MIN) {
+    c.previewNow = t; c._update();
+    const v = c._view;
+    seen.add(`${v.e ? v.e.id : '-'} ${v.phase || '-'} ${v.open ? v.side : 'horizon'}`);
+    assert.ok(!/[{}]|undefined|NaN/.test(c._$.bar.innerHTML + c._$.fields.innerHTML + c._$.mo.querySelector('.row').innerHTML + c._$.hz.querySelector('.hd').innerHTML));
+  }
+  for (const s of ['lunar near diagram', 'lunar night effect', 'lunar now effect', 'blue now effect']) assert.ok(seen.has(s), `${s} missing in ${[...seen]}`);
+});
+
+test('every value under the horizon has an answer', () => {
+  const c = card({ fields: [...Card.lib.FIELDS], weather_entity: 'weather.home' }, hass(MILAN, { 'weather.home': { state: 'cloudy', attributes: {} } }), at('2026-12-27 14:30'));
+  assert.ok(!/>-</.test(c._$.fields.innerHTML) && /90%/.test(c._$.fields.innerHTML));
+});
+
+test('configuration is checked, and saved without defaults', () => {
+  assert.throws(() => new Card().setConfig({ motion: 'fast' }), /motion/);
+  assert.throws(() => new Card().setConfig({ events: { comet: 'both' } }), /events/);
+  assert.throws(() => new Card().setConfig({ events: { lunar: 'maybe' } }), /events\.lunar/);
+  /* YAML turns a bare off into false */
+  const c = card({ events: { lunar: false } }, hass(MILAN), at('2028-12-31 16:52'));
+  assert.equal(c._view.e.id, 'blue');
+  const saved = tidy({ type: 'custom:mai-ha-lunar-card', ...DEFAULTS, name: '', texts: {}, events: { lunar: 'both', iss: 'off' } });
+  assert.equal(JSON.stringify(saved), '{"type":"custom:mai-ha-lunar-card","events":{"iss":"off"}}');
+  assert.deepEqual([...MODES], ['both', 'diagram', 'effect', 'off']);
+});
