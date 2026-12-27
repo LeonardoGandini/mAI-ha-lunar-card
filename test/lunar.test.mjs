@@ -10,7 +10,7 @@ const paint = () => new Proxy({}, {
   set: (o, k, v) => { o[k] = v; return true; },
 });
 class Node {
-  constructor() { this.style = {}; this.kids = {}; this.attributes = {}; this.innerHTML = ''; this.ctx = paint(); }
+  constructor() { this.style = { setProperty(k, v) { assert.ok(!/NaN|undefined/.test(v), `${k} ${v}`); } }; this.kids = {}; this.attributes = {}; this.innerHTML = ''; this.ctx = paint(); }
   addEventListener() {}
   setAttribute(k, v) { this.attributes[k] = v; }
   getAttribute(k) { return this.attributes[k]; }
@@ -28,7 +28,7 @@ const context = {
 };
 vm.runInNewContext(readFileSync(new URL('../dist/mai-ha-lunar-card.js', import.meta.url), 'utf8'), context);
 const Card = registry.get('mai-ha-lunar-card');
-const { TEXTS, TEXT_GROUPS, EDITOR, EVENTS, FIELDS, DEFAULTS, MODES, ICONS, COLORS, WIKI, wikiPage, editorSchema, moon, moonPhase, moonTimes, phases, night, darkSky, lunarEclipse, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, bite, tidy } = Card.lib;
+const { TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, EVENTS, FIELDS, DEFAULTS, MODES, ICONS, COLORS, WIKI, wikiPage, editorSchema, moon, moonPhase, moonTimes, phases, night, darkSky, lunarEclipse, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, bite, tidy } = Card.lib;
 
 const MILANO = [45.4642, 9.19, 'Europe/Rome'], EDINBURGH = [55.9533, -3.1883, 'Europe/London'];
 const DAY = 864e5, HOUR = 36e5, MIN = 6e4;
@@ -175,7 +175,43 @@ test('offered in the card picker for the sensors it can use', () => {
 });
 
 test('dates stay in one piece on a narrow card', () => {
-  assert.match(card({}, hass(MILANO), at('2026-12-27 14:30'))._$.mo.querySelector('.row').innerHTML, /New moon Thu,\u00a0Jan\u00a07</);
+  assert.match(card({}, hass(MILANO), at('2026-12-27 14:30'))._$.dates.innerHTML, /New moon Thu,\u00a0Jan\u00a07</);
+});
+
+test('moon phases: three styles, in both languages', () => {
+  const now = at('2026-12-27 20:30'), text = (c) => c._$.mid.innerHTML.replace(/<\/b>/, ' | ').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
+  const read = (config, i, lang = 'en') => { const c = card(config, hass(MILANO, {}, lang), now); c._pickNight(i); return text(c); };
+  assert.equal(read({}, 0), 'Tonight | Waning gibbous, 80%');
+  assert.equal(read({ month_style: 'week' }, 11), 'Thu, Jan 7 | New moon, 0%');
+  assert.equal(read({ month_style: 'week' }, 0, 'it'), 'Stasera | Gibbosa calante, 80%');
+  assert.equal(read({ month_style: 'phases' }, 0), 'Last quarter | Wed, Dec 30, 19:59, in 3 days');
+  assert.equal(read({ month_style: 'phases' }, 3), 'Supermoon, Full moon | Fri, Jan 22, 13:17, in 26 days');
+  assert.equal(read({ month_style: 'phases' }, 1, 'it'), 'Luna nuova | gio 7 gen, 21:24, tra 11 giorni');
+  for (const month_style of OPTIONS.month_style) for (const lang of ['en', 'it']) for (const width of [280, 360, 620]) {
+    const c = card({ month_style }, hass(MILANO, {}, lang), now, width), last = month_style === 'phases' ? c._view.month.phases.length - 1 : 29, big = month_style !== 'strip';
+    assert.equal(c._$.strip.hidden, big); assert.equal(c._$.reel.hidden, !big);
+    assert.equal((c._$.reel.innerHTML.match(/<button/g) || []).length, big ? last + 1 : 0);
+    assert.ok(!/[{}]|undefined|NaN/.test(c._$.reel.innerHTML + c._$.dates.innerHTML + text(c)));
+    /* The arrows stop at both ends */
+    c._pickNight(-1); assert.equal(c._night, 0); assert.ok(c._$.prev.disabled && !c._$.next.disabled);
+    c._pickNight(999); assert.equal(c._night, last); assert.ok(!c._$.prev.disabled && c._$.next.disabled);
+  }
+  const { phases: main } = card({ month_style: 'phases' }, hass(MILANO), now)._view.month;
+  assert.deepEqual([...main].slice(0, 5).map((q) => q.id), ['last_quarter', 'new', 'first_quarter', 'full', 'last_quarter']);
+  assert.throws(() => card({ month_style: 'big' }, hass(MILANO), now), /month_style/);
+});
+
+test('an empty title takes its line away and makes the card shorter', () => {
+  const now = at('2026-12-27 20:30'), make = (config) => card(config, hass(MILANO), now), head = (c) => c._$.hz.querySelector('.hd').innerHTML;
+  const full = make({ name: 'Milano' });
+  assert.match(head(full), />Milano<.*>21:30</);
+  for (const config of [{}, { name: '' }, { name: '  ' }, { name: 'Milano', show_header: false }]) {
+    const c = make(config);
+    assert.ok(!/Milano|Home|21:30/.test(head(c)), JSON.stringify(config));
+    assert.equal(full._height() - c._height(), 20);
+  }
+  /* New cards start with the name of the place, ready to be cleared */
+  assert.equal(Card.getStubConfig(hass(MILANO)).name, 'Home');
 });
 
 test('activity needed for northern lights', () => {
@@ -216,7 +252,7 @@ test('the card through a whole eclipse day', () => {
     c.previewNow = t; c._update();
     const v = c._view;
     seen.add(`${v.e ? v.e.id : '-'} ${v.phase || '-'} ${v.open ? v.side : 'horizon'}`);
-    assert.ok(!/[{}]|undefined|NaN/.test(c._$.bar.innerHTML + c._$.fields.innerHTML + c._$.mo.querySelector('.row').innerHTML + c._$.hz.querySelector('.hd').innerHTML));
+    assert.ok(!/[{}]|undefined|NaN/.test(c._$.bar.innerHTML + c._$.fields.innerHTML + c._$.dates.innerHTML + c._$.mid.innerHTML + c._$.hz.querySelector('.hd').innerHTML));
   }
   for (const s of ['lunar near diagram', 'lunar night effect', 'lunar now effect', 'blue now effect']) assert.ok(seen.has(s), `${s} missing in ${[...seen]}`);
 });
@@ -289,8 +325,9 @@ test('the Wikipedia link follows the bar, or the night you tap', () => {
   assert.match(wiki(c), /href="https:\/\/w\.wiki\/\w+" target="_blank" rel="noopener noreferrer".*Quadrantids/);
   c._pickNight(26);
   assert.match(wiki(c), /Supermoon/);
+  /* A night without events keeps the link of the bar, so the card does not jump while you step through the month */
   c._pickNight(1);
-  assert.equal(wiki(c), '');
+  assert.match(wiki(c), /Quadrantids/);
   assert.equal(wiki(card({ wiki: false }, hass(MILANO), now)), '');
   assert.equal(wiki(card({ event_bar: false }, hass(MILANO), now)), '');
 });

@@ -45,7 +45,7 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 18px}lege
 <section class="band"><div class="in top">
   <div>
     <h1>Lunar card playground</h1>
-    <p>The real card, with the sky calculated for the place and moment you choose. Tap the bar to open or close an event, the scene to switch between diagram and effect, and the moons to read a night.</p>
+    <p>The real card, with the sky calculated for the place and moment you choose. Tap the bar to open or close an event, the scene to switch between diagram and effect, and the moons or the arrows to read a night.</p>
     <div class="ctl">
       <label for="place">Place<select id="place"></select></label>
       <label for="moment">Jump to<select id="moment"></select></label>
@@ -59,6 +59,8 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 18px}lege
       <label for="kp">Northern lights activity <span id="kpOut"></span><input type="range" id="kp" min="0" max="9" step="1"></label>
       <label for="pass" class="wide">Space station<select id="pass"><option value="">No pass soon</option><option value="45">Pass in 45 minutes</option><option value="-1">Pass right now</option></select></label>
       <h3>Options</h3>
+      <label for="name">Title (empty = no title)<input id="name" type="text"></label>
+      <label for="month_style">Moon phases<select id="month_style"></select></label>
       <label for="language">Language<select id="language"></select></label>
       <label for="motion">Motion<select id="motion"></select></label>
       <label for="event_view">Event scene<select id="event_view"></select></label>
@@ -102,8 +104,8 @@ details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:12px 0;f
 <section class="band deep"><div class="in">
   <h2>Install</h2>
   <ol>
-    <li>In HACS, open the three-dot menu, Custom repositories. Add <code>https://github.com/LeonardoGandini/mAI-ha-lunar-card</code>, type Dashboard.</li>
-    <li>Download "mAI HA Lunar Card" and reload the browser.</li>
+    <li>In Home Assistant, open Settings, Marketplace, Add from link. Enter <code>https://github.com/LeonardoGandini/mAI-ha-lunar-card</code>, type Dashboard. Before Home Assistant 2026.11, do the same in HACS under Custom repositories.</li>
+    <li>Install "mAI HA Lunar Card" and reload the browser.</li>
     <li>Add the card to a dashboard. The location comes from Settings, System, General. Weather, northern lights and space station sensors are optional.</li>
   </ol>
   <small>Icons on this page: Material Design Icons (Apache 2.0) and Font Awesome Free (CC BY 4.0).</small>
@@ -121,8 +123,8 @@ customElements.define('ha-icon',class extends HTMLElement{connectedCallback(){co
 const $=i=>document.getElementById(i),TAG='mai-ha-lunar-card',Card=customElements.get(TAG),{TEXTS,TEXT_GROUPS,EDITOR,OPTIONS,MODES,FIELDS,DEFAULTS,EVENTS,findEvents,wallTime,parts,tidy,ICONS}=Card.lib,E=EDITOR.en,MIN=6e4,HOUR=36e5,DAY=864e5;
 const FA={"lunar":"moon","solar":"sun","super":"circle","blue":"clone","black":"circle-notch","harvest":"wheat-awn","shine":"circle-half-stroke","meteor":"meteor","pair":"star","occ":"binoculars","aurora":"water","iss":"satellite","season":"earth-europe","moonrise":"arrow-up","moonset":"arrow-down","dark":"eye-slash","highest":"angles-up","elevation":"arrows-up-down","azimuth":"compass","distance":"ruler-horizontal","age":"hourglass-half","new":"circle-notch","full":"circle","sunset":"cloud-moon","sunrise":"cloud-sun","clouds":"cloud"};
 const PLACES={mi:{n:'Milano',latitude:45.4642,longitude:9.19,time_zone:'Europe/Rome',alt:120},ed:{n:'Edinburgh',latitude:55.9533,longitude:-3.1883,time_zone:'Europe/London',alt:80},sy:{n:'Sydney',latitude:-33.8688,longitude:151.2093,time_zone:'Australia/Sydney',alt:20}};
-const TICKS={event_bar:'Countdown bar',wiki:'Wikipedia link',show_header:'Title and time',horizon:'Moon horizon',month:'Month of moons',field_icons:'Icons next to values'};
-const fresh=()=>({place:'mi',now:Date.now(),clouds:0,kp:0,pass:'',icons:'',cfg:{...DEFAULTS,language:'en'},events:{},texts:{}});
+const TICKS={event_bar:'Countdown bar',wiki:'Wikipedia link',show_header:'Title and time',horizon:'Moon horizon',month:'Moon phases',field_icons:'Icons next to values'};
+const fresh=()=>({place:'mi',now:Date.now(),clouds:0,kp:0,pass:'',icons:'',cfg:{...DEFAULTS,name:'Milano',language:'en'},events:{},texts:{}});
 let S=fresh(),main,timer=0;
 const place=()=>PLACES[S.place],tz=()=>place().time_zone,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(t,o)=>new Intl.DateTimeFormat('en-US',{timeZone:tz(),...o}).format(t),day=t=>fmt(t,{month:'short',day:'numeric',year:'numeric'});
@@ -148,7 +150,7 @@ function yaml(){const c=tidy({type:'custom:'+TAG,...config()}),names={weather_en
 const opts=(l,f)=>l.map(v=>`<option value="${v}">${f(v)}</option>`).join('');
 $('place').innerHTML=opts(Object.keys(PLACES),k=>PLACES[k].n);
 $('language').innerHTML=opts(OPTIONS.language,v=>({auto:'Same as Home Assistant',en:'English',it:'Italiano'})[v]);
-for(const k of['motion','event_view'])$(k).innerHTML=opts(OPTIONS[k],v=>E[v]);
+for(const k of['motion','event_view','month_style'])$(k).innerHTML=opts(OPTIONS[k],v=>E[v]);
 $('ticks').innerHTML=Object.entries(TICKS).map(([k,n])=>`<label class="tick" for="${k}"><input id="${k}" type="checkbox"> ${n}</label>`).join('');
 $('fields').insertAdjacentHTML('beforeend',FIELDS.map(f=>`<label class="tick" for="f_${f}"><input type="checkbox" id="f_${f}" value="${f}"> ${TEXTS.en['field_'+f]}</label>`).join(''));
 $('texts').innerHTML=Object.entries(TEXT_GROUPS).map(([g,ks])=>`<details><summary>${E['_t_'+g]}</summary><div class="txt">${ks.map(k=>`<label for="t_${k}"><code>${k}</code><input id="t_${k}" data-k="${k}"></label>`).join('')}</div></details>`).join('');
@@ -166,14 +168,14 @@ function marks(){for(const id of EVENTS){const m=S.events[id]||'both';$('m_'+id)
 function clock(){const p=parts(S.now,tz());$('clock').value=p.hour*60+p.minute;$('clockOut').textContent=fmt(S.now,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const d=[p.year,p.month,p.day].map(v=>String(v).padStart(2,'0')).join('-');if(document.activeElement!==$('date'))$('date').value=d}
 function draw(){main=mount($('main'),config());clock();
  $('cloudsOut').textContent=S.clouds?S.clouds+'%':'off';$('kpOut').textContent=S.kp?'Kp '+S.kp:'off';
- for(const [k,v] of [['place',S.place],['pass',S.pass],['icons',S.icons],['clouds_now',S.clouds],['kp',S.kp],...['language','motion','event_view','event_days','diagram_days'].map(k=>[k,S.cfg[k]])])if(document.activeElement!==$(k)||$(k).tagName==='SELECT')$(k).value=v;
+ for(const [k,v] of [['place',S.place],['pass',S.pass],['icons',S.icons],['clouds_now',S.clouds],['kp',S.kp],...['name','month_style','language','motion','event_view','event_days','diagram_days'].map(k=>[k,S.cfg[k]])])if(document.activeElement!==$(k)||$(k).tagName==='SELECT')$(k).value=v;
  for(const k in TICKS)$(k).checked=S.cfg[k];for(const f of FIELDS)$('f_'+f).checked=S.cfg.fields.includes(f);
  const l=S.cfg.language==='it'?'it':'en';document.querySelectorAll('[data-k]').forEach(i=>{i.placeholder=TEXTS[l][i.dataset.k];if(document.activeElement!==i)i.value=S.texts[i.dataset.k]||''});
  $('note').textContent=S.clouds||S.kp||S.pass?'Clouds, activity and space station pass are simulated.':'Nothing simulated: everything here is calculated.';$('yaml').textContent=yaml()}
 const move=t=>{S.now=t;main.previewNow=t;main._update();clock()};
 const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play 24 hours'};
 
-$('place').onchange=e=>{stop();S.place=e.target.value;moments();rows();draw()};
+$('place').onchange=e=>{stop();if(S.cfg.name===place().n)S.cfg.name=PLACES[e.target.value].n;S.place=e.target.value;moments();rows();draw()};
 $('moment').onchange=e=>{const v=e.target.value;if(!v)return;stop();S.now=v==='now'?Date.now():best(list[v]);S.anchor=S.now;draw();e.target.value=''};
 $('date').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;stop();const p=parts(S.now,tz());S.now=wallTime(y,m,d,p.hour,tz())+p.minute*MIN;S.anchor=S.now;draw()};
 $('clock').oninput=e=>{stop();const p=parts(S.now,tz());move(wallTime(p.year,p.month,p.day,0,tz())+e.target.value*MIN)};
@@ -181,7 +183,8 @@ $('play').onclick=()=>{if(timer)return stop();const end=S.now+DAY;$('play').text
 $('clouds_now').oninput=e=>{S.clouds=+e.target.value;draw()};$('kp').oninput=e=>{S.kp=+e.target.value;draw()};
 $('pass').onchange=e=>{S.pass=e.target.value;S.anchor=S.now;draw()};$('icons').onchange=e=>{S.icons=e.target.value;draw()};
 for(const k of['language','motion'])$(k).onchange=e=>{S.cfg[k]=e.target.value;draw();rows()};
-$('event_view').onchange=e=>{S.cfg.event_view=e.target.value;draw()};
+for(const k of['event_view','month_style'])$(k).onchange=e=>{S.cfg[k]=e.target.value;draw()};
+$('name').oninput=e=>{S.cfg.name=e.target.value;draw()};
 for(const k of['event_days','diagram_days'])$(k).oninput=e=>{S.cfg[k]=Math.max(0,Math.min(60,Math.round(+e.target.value)||0));draw()};
 $('ticks').onchange=e=>{S.cfg[e.target.id]=e.target.checked;draw()};
 $('fields').onchange=()=>{S.cfg.fields=FIELDS.filter(f=>$('f_'+f).checked);draw()};
@@ -190,7 +193,7 @@ $('texts').oninput=e=>{const k=e.target.dataset.k;if(e.target.value)S.texts[k]=e
 $('reset').onclick=()=>{stop();S=fresh();moments();rows();draw();$('said').textContent='Back to the defaults'};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(yaml());$('said').textContent='Copied'}catch{getSelection().selectAllChildren($('yaml'));$('said').textContent='Selected, press Ctrl+C'}};
 
-const hot=window.claude?.hot,start=d=>{if(d&&d.cfg)S=d;moments();draw();rows()};
+const hot=window.claude?.hot,start=d=>{if(d&&d.cfg)S={...d,cfg:{...fresh().cfg,...d.cfg}};moments();draw();rows()};
 hot?.snapshot?.(()=>S);
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }

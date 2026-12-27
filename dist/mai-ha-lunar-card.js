@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.3.3";
+  const VERSION = "0.4.0";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -43,6 +43,7 @@
       field_clouds: "Clouds",
       dark_none: "None",
       age_days: "{days} days",
+      month_tonight: "Tonight",
       month_new: "New moon {date}",
       month_full: "Full moon {date}",
       bar_days: "{in}, {date}",
@@ -165,6 +166,7 @@
       field_clouds: "Nuvole",
       dark_none: "Assente",
       age_days: "{days} giorni",
+      month_tonight: "Stasera",
       month_new: "Luna nuova {date}",
       month_full: "Luna piena {date}",
       bar_days: "{in}, {date}",
@@ -271,9 +273,9 @@
   /* Labels used in the visual editor */
   const EDITOR = {
     en: {
-      name: "Title (empty = location name)", language: "Language", latitude: "Latitude", longitude: "Longitude", time_zone: "Time zone",
+      name: "Title (empty = no title)", language: "Language", latitude: "Latitude", longitude: "Longitude", time_zone: "Time zone",
       _loc: "Location (empty = Home Assistant location)", _default: "Default", auto: "Same as Home Assistant",
-      _moon: "Moon and month", show_header: "Show title and time", horizon: "Show the moon horizon", month: "Show the month of moons", fields: "Values under the horizon",
+      _moon: "Moon and month", show_header: "Show title and time", horizon: "Show the moon horizon", month: "Show the moon phases", month_style: "Moon phases style", strip: "Style 1: whole month", week: "Style 2: big moons, a week at a time", phases: "Style 3: main phases only", fields: "Values under the horizon",
       _ev: "Sky events", event_bar: "Countdown bar on top", wiki: "Wikipedia link at the bottom", event_days: "Announce events this many days before", diagram_days: "Open the diagram this many days before",
       event_view: "Where the event scene goes", replace: "In place of the horizon", stack: "Above the horizon", event_color: "Bar color", event: "Each event has its own",
       motion: "Motion", full: "Full", calm: "Calm: full for 20 seconds, then slow", still: "Still", preview_event: "Preview an event (turn off when done)", none: "Off",
@@ -284,9 +286,9 @@
       _t_moon: "Moon and month texts", _t_events: "Event names and bar texts", _t_scenes: "Event scene texts", _t_words: "Labels, planets and directions",
     },
     it: {
-      name: "Titolo (vuoto = nome della posizione)", language: "Lingua", latitude: "Latitudine", longitude: "Longitudine", time_zone: "Fuso orario",
+      name: "Titolo (vuoto = nessun titolo)", language: "Lingua", latitude: "Latitudine", longitude: "Longitudine", time_zone: "Fuso orario",
       _loc: "Posizione (vuoto = posizione di Home Assistant)", _default: "Predefinito", auto: "Come Home Assistant",
-      _moon: "Luna e mese", show_header: "Mostra titolo e ora", horizon: "Mostra l'orizzonte lunare", month: "Mostra il mese di lune", fields: "Valori sotto l'orizzonte",
+      _moon: "Luna e mese", show_header: "Mostra titolo e ora", horizon: "Mostra l'orizzonte lunare", month: "Mostra le fasi lunari", month_style: "Stile delle fasi lunari", strip: "Stile 1: tutto il mese", week: "Stile 2: lune grandi, una settimana alla volta", phases: "Stile 3: solo le fasi principali", fields: "Valori sotto l'orizzonte",
       _ev: "Eventi del cielo", event_bar: "Barra con il conto alla rovescia", wiki: "Link a Wikipedia in basso", event_days: "Annuncia gli eventi quanti giorni prima", diagram_days: "Apri il diagramma quanti giorni prima",
       event_view: "Dove va la scena dell'evento", replace: "Al posto dell'orizzonte", stack: "Sopra l'orizzonte", event_color: "Colore della barra", event: "Ogni evento ha il suo",
       motion: "Movimento", full: "Completo", calm: "Calmo: completo per 20 secondi, poi lento", still: "Fermo", preview_event: "Anteprima di un evento (da spegnere dopo)", none: "Spenta",
@@ -300,13 +302,14 @@
 
   const OPTIONS = {
     language: ["auto", "en", "it"],
+    month_style: ["strip", "week", "phases"],
     event_view: ["replace", "stack"],
     motion: ["calm", "full", "still"],
   };
   const MODES = ["both", "diagram", "effect", "off"];
   const FIELDS = ["moonrise", "moonset", "dark", "highest", "elevation", "azimuth", "distance", "age", "new", "full", "sunset", "sunrise", "clouds"];
   const DEFAULTS = {
-    language: "auto", show_header: true, horizon: true, month: true, fields: ["moonrise", "moonset", "dark"], field_icons: false,
+    language: "auto", show_header: true, horizon: true, month: true, month_style: "strip", fields: ["moonrise", "moonset", "dark"], field_icons: false,
     event_bar: true, wiki: true, event_days: 10, diagram_days: 3, event_view: "replace", event_color: "event", motion: "calm", preview_event: "none",
     clouds: true, aurora_from: 0,
   };
@@ -1544,10 +1547,26 @@
     ha-icon{--mdc-icon-size:20px;display:inline-flex;flex:none}ha-icon:not(:defined){display:none}
     .fields ha-icon{--mdc-icon-size:16px;vertical-align:-3px;margin-right:5px}
     .fields i{display:inline-block;width:12px;height:3px;border-radius:2px;background:#8f9bff;vertical-align:3px;margin-right:5px}
-    .month{border-top:1px solid rgba(255,255,255,.14);padding-top:10px}
-    .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 16px;font-size:13px;line-height:1.45;min-height:19px}
-    .row b{font-weight:500}.row span{color:var(--dim)}.row :last-child{text-align:right}
-    #mo canvas{cursor:pointer;touch-action:pan-y}
+    .month{border-top:1px solid rgba(255,255,255,.14)}
+    .month button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .month button:focus-visible{outline:2px solid #8fd0ff;outline-offset:-2px}
+    .row{display:flex;justify-content:space-between;padding:0 6px;font-size:13px;line-height:1.45}
+    .row button{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:10px;color:var(--dim)}.row button:last-child{text-align:right}.row .on{color:#ffd86b}
+    #strip{cursor:pointer;touch-action:pan-y}
+    .reel{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 6px 6px}.reel::-webkit-scrollbar{display:none}.reel.big{padding-top:8px}
+    .reel button{flex:0 0 var(--cell);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:14px}
+    .reel canvas{width:var(--size);height:var(--size);margin:9px 0 10px;border-radius:50%;transition:transform .18s,box-shadow .18s}
+    .reel button[aria-current=true]{background:rgba(255,255,255,.09)}
+    .reel button[aria-current=true] canvas{transform:scale(1.1);box-shadow:0 0 0 2.5px ${GROUND},0 0 0 4.2px #ffd86b,0 0 16px 4px rgba(246,236,203,.28)}
+    .reel span{font-size:12px;line-height:1.3;color:var(--dim);white-space:nowrap}.reel b{font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap}
+    .reel i{display:flex;gap:3px;height:6px;margin-top:4px}.reel u{width:6px;height:6px;border-radius:3px}
+    .big span{display:grid;place-items:center;min-height:2.6em;font-size:13px;color:#fff;white-space:normal;text-align:center}
+    .nav{display:flex;align-items:center;gap:8px;padding:2px 12px 12px}
+    .nav .ar{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:26px;background:rgba(255,255,255,.1);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    .nav .ar:active{background:rgba(255,255,255,.24)}.nav .ar:disabled{opacity:.3;cursor:default}
+    .nav path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+    #mid{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:12px}
+    #mid b{font-size:16px;font-weight:500;line-height:1.35}#mid span{font-size:13px;line-height:1.4;color:var(--dim);text-wrap:balance}
     .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;width:100%;box-sizing:border-box;margin:0;border:0;padding:8px 14px 8px 16px;font:inherit;font-size:14px;line-height:1.45;text-align:left;cursor:pointer}
     .bar ha-icon{margin:-2px -2px -2px 0}
     .bar b{font-weight:500}.bar span{font-size:13px;margin-left:auto;text-align:right}
@@ -1558,14 +1577,16 @@
     .wiki a+a{padding-top:0}.wiki ha-icon{--mdc-icon-size:18px}.wiki span{min-width:0}.wiki b{flex:none;margin-left:auto;font-weight:500;color:#b9c4ff}
     .wiki a:hover{color:#fff}.wiki a:hover b{text-decoration:underline}
     :focus-visible{outline:2px solid #8fd0ff;outline-offset:-2px}
-    @media (prefers-reduced-motion:reduce){.bar svg{transition:none}}
+    @media (prefers-reduced-motion:reduce){.bar svg,.reel canvas{transition:none}}
   `;
+  const ARROW = (id, d) => `<button class="ar" id="${id}" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${d}"/></svg></button>`;
   const BODY = `<ha-card>
     <button class="bar" id="bar" hidden></button>
     <div class="scene" id="ev" hidden tabindex="0"><canvas></canvas><div class="hd"><div><div class="big"></div><div class="sub"></div><div class="sub note"></div></div></div><div class="dots" aria-hidden="true"><i></i><i></i></div></div>
     <div class="scene" id="hz" role="img"><canvas></canvas><div class="hd"></div></div>
     <div class="fields" id="fields"></div>
-    <div class="month" id="mo"><div class="row" aria-live="polite"></div><canvas tabindex="0" role="slider"></canvas></div>
+    <div class="month" id="mo"><div class="row" id="dates"></div><canvas id="strip" tabindex="0" role="slider"></canvas><div class="reel" id="reel" role="group"></div>
+      <div class="nav">${ARROW("prev", "M14.5 5.5 8 12l6.5 6.5")}<button id="mid" type="button" aria-live="polite"></button>${ARROW("next", "M9.5 5.5 16 12l-6.5 6.5")}</div></div>
     <div class="wiki" id="wiki" hidden></div>
   </ha-card>`;
   /* Event searches are shared, so several cards on a dashboard don't repeat them */
@@ -1574,6 +1595,8 @@
     if (!SHARED.has(key)) { if (SHARED.size > 60) SHARED.clear(); SHARED.set(key, make()); }
     return SHARED.get(key);
   }
+  /* A black moon has a dark bar, so its dot is lighter */
+  const DOT = (id) => (id === "black" ? "#9aa2d8" : COLORS[id]);
   const put = (n, html) => { if (n._html !== html) { n._html = html; n.innerHTML = html; } };
 
   class MaiHaLunarCard extends HTMLElement {
@@ -1581,21 +1604,40 @@
       super();
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>${CSS}</style>${BODY}`;
-      this._$ = Object.fromEntries(["bar", "ev", "hz", "fields", "mo", "wiki"].map((k) => [k, root.getElementById(k)]));
-      this._width = 0; this._clock = 5; this._cache = {}; this._forecast = []; this._seen = true;
-      const { bar, ev, mo } = this._$, key = (f) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } };
+      this._$ = Object.fromEntries(["bar", "ev", "hz", "fields", "mo", "wiki", "dates", "strip", "reel", "prev", "mid", "next"].map((k) => [k, root.getElementById(k)]));
+      this._width = 0; this._night = 0; this._clock = 5; this._cache = {}; this._forecast = []; this._seen = true;
+      const { bar, ev, dates, strip, reel, prev, mid, next } = this._$, key = (f) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } };
       bar.addEventListener("click", () => this._choose({ open: !this._view.open }));
       const flip = () => { if (this._view.both) this._choose({ open: true, side: this._view.side === "effect" ? "diagram" : "effect" }); };
       ev.addEventListener("click", flip); ev.addEventListener("keydown", key(flip));
-      const strip = mo.querySelector("canvas");
-      strip.addEventListener("click", (e) => {
-        const b = strip.getBoundingClientRect(), i = clamp(Math.round((((e.clientX - b.left) / b.width) * this._width - 16) / this._gap()), 0, 29);
-        this._pickNight(i === this._night ? null : i);
-      });
-      strip.addEventListener("keydown", (e) => {
+      /* Moon phases: tap a night, or slide a finger along the month */
+      const under = (e) => { const b = strip.getBoundingClientRect(); return Math.round((((e.clientX - b.left) / b.width) * this._width - 16) / this._gap()); };
+      let from = null;
+      strip.addEventListener("click", (e) => this._pickNight(under(e)));
+      strip.addEventListener("pointerdown", (e) => { from = e.clientX; });
+      strip.addEventListener("pointermove", (e) => { if (from !== null && e.buttons && Math.abs(e.clientX - from) > 5) { strip.setPointerCapture(e.pointerId); this._pickNight(under(e)); } });
+      for (const k of ["pointerup", "pointercancel"]) strip.addEventListener(k, () => { from = null; });
+      const keys = (e) => {
         const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-        if (d) { e.preventDefault(); this._pickNight(clamp((this._night ?? 0) + d, 0, 29)); } else if (e.key === "Escape") this._pickNight(null);
-      });
+        if (d) { e.preventDefault(); this._pickNight(this._night + d); } else if (e.key === "Escape") this._pickNight(0);
+        return d;
+      };
+      strip.addEventListener("keydown", keys);
+      reel.addEventListener("keydown", (e) => { if (keys(e)) reel.querySelectorAll("button")[this._night].focus({ preventScroll: true }); });
+      const pick = (e) => { const b = e.target.closest("button"); if (b) this._pickNight(+b.dataset.i); };
+      dates.addEventListener("click", pick); reel.addEventListener("click", pick);
+      /* After a swipe without a tap the row also goes back by itself */
+      reel.addEventListener("pointerdown", () => this._later());
+      mid.addEventListener("click", () => this._pickNight(0));
+      /* Arrows: tap for one step, hold to keep going */
+      for (const [b, d] of [[prev, -1], [next, 1]]) {
+        let ran = false;
+        const go = () => { const was = this._night; ran = true; this._pickNight(was + d); if (this._night !== was) this._hold = setTimeout(go, this._config.month_style === "phases" ? 420 : 130); };
+        b.addEventListener("pointerdown", () => { ran = false; clearTimeout(this._hold); this._hold = setTimeout(go, 450); });
+        for (const k of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(k, () => clearTimeout(this._hold));
+        b.addEventListener("click", () => { if (!ran) this._pickNight(this._night + d); ran = false; });
+        b.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
     }
 
     /* ---- Home Assistant card API ---- */
@@ -1610,7 +1652,7 @@
       Object.entries(events).forEach(([k, v]) => { check("events", k, EVENTS); check(`events.${k}`, v, MODES); });
       Object.keys(config.icons || {}).forEach((k) => check("icons", k, Object.keys(ICONS)));
       this._config = { ...DEFAULTS, ...config, events, texts: config.texts || {}, icons: config.icons || {} };
-      this._cache = {}; this._manual = null; this._opened = 0;
+      this._cache = {}; this._manual = null; this._opened = 0; this._night = 0; this._reeled = null;
       this._subscribe();
       this._update();
     }
@@ -1629,6 +1671,7 @@
     static getStubConfig(hass) {
       const all = hass ? Object.values(hass.states) : [], find = (test) => (all.find(test) || {}).entity_id, out = {};
       const weather = find((s) => s.entity_id.startsWith("weather.")), aurora = find((s) => /^sensor\..*aurora/.test(s.entity_id)), iss = find((s) => s.entity_id.startsWith("sensor.") && Array.isArray((s.attributes || {}).passes));
+      if (hass && hass.config && hass.config.location_name) out.name = hass.config.location_name;
       if (weather) out.weather_entity = weather;
       if (aurora) out.aurora_entity = aurora;
       if (iss) out.iss_entity = iss;
@@ -1650,7 +1693,7 @@
     disconnectedCallback() {
       if (this._ro) this._ro.disconnect();
       if (this._io) this._io.disconnect();
-      clearInterval(this._timer); clearTimeout(this._back); cancelAnimationFrame(this._raf);
+      clearInterval(this._timer); clearTimeout(this._back); clearTimeout(this._hold); cancelAnimationFrame(this._raf);
       this._raf = 0;
       this._unsubscribe();
     }
@@ -1662,7 +1705,7 @@
     _place() {
       const c = this._config, h = this._hass.config || {}, num = (v) => (v === "" || v === null || v === undefined || Number.isNaN(+v) ? null : +v);
       const lat = num(c.latitude), lon = num(c.longitude), own = lat !== null && lon !== null;
-      return { lat: own ? lat : h.latitude, lon: own ? lon : h.longitude, tz: c.time_zone || h.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone, name: c.name || h.location_name || "" };
+      return { lat: own ? lat : h.latitude, lon: own ? lon : h.longitude, tz: c.time_zone || h.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone, name: c.name || h.location_name || "", title: c.show_header ? String(c.name || "").trim() : "" };
     }
     _once(name, key, make) {
       const old = this._cache[name];
@@ -1813,9 +1856,11 @@
       if (phase === "now") return this._tr("bar_now", v);
       if (left <= 60) return this._tr("bar_soon", { minutes: left }, v);
       if (days === 0 || (days === 1 && h < 6 && parts(now, tz).hour >= 12)) return this._tr(h >= 18 ? "bar_evening" : h < 6 ? "bar_tonight" : "bar_today", v);
-      const rel = new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" }).format(days, "day");
+      const rel = this._inDays(days);
       return this._tr("bar_days", { in: rel[0].toUpperCase() + rel.slice(1), date: `${this._day(at, tz)}, ${this._time(at, tz)}` }, v);
     }
+
+    _inDays(days) { return new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" }).format(days, "day"); }
 
     /* ---- Choices on the card itself, forgotten after five minutes ---- */
     _choose(o) {
@@ -1824,8 +1869,9 @@
       this._later();
       this._update();
     }
-    _pickNight(i) { this._night = i; this._later(); this._update(); }
-    _later() { clearTimeout(this._back); this._back = setTimeout(() => { this._manual = null; this._night = null; this._update(); }, 5 * MIN); }
+    /* A night of the month, or a phase in the third style. 0 is where it starts. */
+    _pickNight(i) { this._night = clamp(i, 0, (this._config.month_style === "phases" ? this._view.month.phases.length : 30) - 1); this._later(); this._update(); }
+    _later() { clearTimeout(this._back); this._back = setTimeout(() => { this._manual = null; this._night = 0; this._reeled = null; this._update(); }, 5 * MIN); }
     _gap() { return (this._width - 32) / 29; }
 
     /* ---- Building the card ---- */
@@ -1839,7 +1885,7 @@
       const base = { name: p.name, time: this._time(now, p.tz), moonrise: this._time(rise, p.tz), moonset: this._time(set, p.tz), moon_lit: Math.round(m.lit * 100) };
 
       /* Which event, and what to show of it */
-      const day = dayNumber(now, p.tz), ahead = Math.max(34, Math.min(90, +c.event_days || 0) + 2), known = shared(["events", place, day, ahead].join(), () => findEvents(now - 2 * DAY, now + ahead * DAY, p.lat, p.lon, p.tz));
+      const day = dayNumber(now, p.tz), far = c.month && c.month_style === "phases" ? 95 : 30, ahead = Math.max(far + 4, Math.min(90, +c.event_days || 0) + 2), known = shared(["events", place, day, ahead].join(), () => findEvents(now - 2 * DAY, now + ahead * DAY, p.lat, p.lon, p.tz));
       const live = [], iss = c.iss_entity && this._hass.states[c.iss_entity];
       if (iss) { const e = nextPass((iss.attributes || {}).passes, now - MIN); if (e) live.push(e); }
       const aurora = this._aurora(now, p, n);
@@ -1877,8 +1923,9 @@
       hz.hidden = !horizon; view.horizon = horizon;
       const phase = this._raw(moonPhase(m.age)), detail = this._tr(rise === null && set === null ? (up ? "detail_always_up" : "detail_always_down") : up ? (set === null ? "detail_always_up" : "detail_up") : rise === null ? "detail_always_down" : "detail_down", base);
       if (horizon) {
-        const head = c.show_header;
-        put(hz.querySelector(".hd"), `<div>${head ? `<div class="sub">${esc(p.name)}</div>` : ""}<div class="big">${esc(phase)}</div><div class="sub">${esc(detail)}</div></div>`
+        /* Without a title the whole first line goes, and the card gets shorter by as much */
+        const head = p.title;
+        put(hz.querySelector(".hd"), `<div>${head ? `<div class="sub">${esc(head)}</div>` : ""}<div class="big">${esc(phase)}</div><div class="sub">${esc(detail)}</div></div>`
           + `<div>${head ? `<div class="sub">${esc(base.time)}</div>` : ""}<div class="num">${base.moon_lit}%</div><div class="sub">${esc(this._raw("lit"))}</div></div>`);
         hz.setAttribute("aria-label", `${phase}, ${base.moon_lit}% ${this._raw("lit")}, ${detail}`);
         view.sky = this._once("sky", `${place},${Math.round(n.mid / HOUR)}`, () => this._skyData(n, p));
@@ -1892,12 +1939,12 @@
       mo.hidden = !c.month;
       if (c.month) {
         view.month = this._once("month", `${place},${day}`, () => this._monthData(now, p));
-        view.marks = this._once("marks", `${place},${day}`, () => known.filter((e) => modeOf(c, e.id) !== "off").map((e) => ({ e, i: dayNumber(e.allDay ? e.t : e.start, p.tz) - day })).filter((q) => q.i >= 0 && q.i < 30));
+        view.marks = this._once("marks", `${place},${day}`, () => known.filter((e) => modeOf(c, e.id) !== "off").map((e) => ({ e, i: dayNumber(e.allDay ? e.t : e.start, p.tz) - day })).filter((q) => q.i >= 0 && q.i < far));
         this._monthText(view, p);
       }
 
-      /* Events of the night you tapped, or the one in the bar */
-      const picked = this._night ?? null, about = picked !== null && view.marks ? view.marks.filter((q) => q.i === picked).map((q) => q.e) : view.e && (c.event_bar || view.open) ? [view.e] : [];
+      /* Events of the night you picked, or the one in the bar */
+      const picked = this._night && view.marks ? view.marks.filter((q) => q.i === view.night).map((q) => q.e) : [], about = picked.length ? picked : view.e && (c.event_bar || view.open) ? [view.e] : [];
       const links = c.wiki ? about.map((e) => wikiPage(e, this._lang())).filter(Boolean) : [];
       wiki.hidden = !links.length;
       put(wiki, links.map((q) => `<a href="${q.url}" target="_blank" rel="noopener noreferrer">${this._icon("wiki")}<span>${esc(this._tr("wiki_link", q))}</span><b>${q.short}</b></a>`).join(""));
@@ -1943,22 +1990,57 @@
     _monthData(now, p) {
       const q = parts(now, p.tz), nights = Array.from({ length: 30 }, (_, i) => { const t = wallTime(q.year, q.month, q.day + i, 21, p.tz), age = moonAge(t); return { t, age, lit: (1 - cos(age)) / 2 }; });
       const a = wallTime(q.year, q.month, q.day, 0, p.tz);
-      return { nights, fresh: phases(a, a + 31 * DAY, 0)[0], full: phases(a, a + 31 * DAY, 180)[0], q };
+      const main = this._config.month_style === "phases" ? ["new", "first_quarter", "full", "last_quarter"].flatMap((id, k) => phases(a, a + 92 * DAY, k * 90).map((t) => ({ id, t, age: k * 90, lit: [0, 0.5, 1, 0.5][k], day: dayNumber(t, p.tz) - dayNumber(now, p.tz) }))).sort((x, y) => x.t - y.t) : null;
+      return { nights, phases: main, fresh: phases(a, a + 31 * DAY, 0)[0], full: phases(a, a + 31 * DAY, 180)[0], q };
     }
     _monthText(view, p) {
-      const row = this._$.mo.querySelector(".row"), d = view.month, i = this._night, strip = this._$.mo.querySelector("canvas");
-      const name = (k, t) => `<span>${esc(this._tr(k, { date: this._day(t, p.tz, { weekday: "short", month: "short", day: "numeric" }).replace(/ /g, "\u00a0") }))}</span>`;
-      const at = d.nights[i ?? 0], date = this._day(at.t, p.tz, { weekday: "short", month: "short", day: "numeric" }), what = view.marks.filter((q) => q.i === (i ?? 0)).map((q) => this._title(this._enrich(q.e, p), this._vars(q.e, p)));
+      const { dates, strip, reel, prev, mid, next } = this._$, d = view.month, style = this._config.month_style, main = d.phases, list = main || d.nights, pos = this._night = Math.min(this._night, list.length - 1), at = list[pos];
+      /* Dates never break in the middle */
+      const long = (t) => this._day(t, p.tz, { weekday: "short", month: "short", day: "numeric" }).replace(/ /g, "\u00a0"), today = dayNumber(d.nights[0].t, p.tz);
+      const dayOf = (i) => (main ? main[i].day : i), events = (i) => view.marks.filter((q) => q.i === dayOf(i)), names = (i) => events(i).map((q) => this._title(this._enrich(q.e, p), this._vars(q.e, p)));
       /* The exact day of new and full moon, even when the evening is already a bit past it */
-      const exact = [["moon_new", d.fresh], ["moon_full", d.full]].find(([, t]) => t && dayNumber(t, p.tz) === dayNumber(at.t, p.tz)), words = [...what, `${this._raw(exact ? exact[0] : moonPhase(at.age))}, ${Math.round(at.lit * 100)}%`].join(", ");
-      if (i === null || i === undefined) put(row, [["month_new", d.fresh], ["month_full", d.full]].filter((q) => q[1]).sort((a, b) => a[1] - b[1]).map((q) => name(...q)).join(""));
-      else put(row, `<b>${esc(date)}</b><span>${esc(words)}</span>`);
-      strip.setAttribute("aria-valuemin", 1); strip.setAttribute("aria-valuemax", 30); strip.setAttribute("aria-valuenow", (i ?? 0) + 1); strip.setAttribute("aria-valuetext", `${date}, ${words}`);
-      strip.setAttribute("aria-label", `${this._raw("month_new").replace(/\s*\{.*/, "")}, ${this._raw("month_full").replace(/\s*\{.*/, "")}`);
+      const phase = (q) => { const exact = [["moon_new", d.fresh], ["moon_full", d.full]].find(([, t]) => t && dayNumber(t, p.tz) === dayNumber(q.t, p.tz)); return this._raw(main ? `moon_${q.id}` : exact ? exact[0] : moonPhase(q.age)); };
+      const read = (i) => [...names(i), `${phase(list[i])}, ${Math.round(list[i].lit * 100)}%`].join(", ");
+      view.night = dayOf(pos);
+
+      dates.hidden = !!main;
+      put(dates, [["month_new", d.fresh], ["month_full", d.full]].filter((q) => q[1]).sort((a, b) => a[1] - b[1]).map(([k, t]) => { const i = dayNumber(t, p.tz) - today; return `<button type="button" data-i="${i}"${i === pos ? ' class="on"' : ""}>${esc(this._tr(k, { date: long(t) }))}</button>`; }).join(""));
+      if (main) put(mid, `<b>${esc([...names(pos), phase(at)].join(", "))}</b><span>${esc(`${long(at.t)}, ${this._time(at.t, p.tz)}, ${this._inDays(at.day)}`)}</span>`);
+      else put(mid, `<b>${esc(pos ? long(at.t) : this._raw("month_tonight"))}</b><span>${esc(read(pos))}</span>`);
+      prev.disabled = pos === 0; next.disabled = pos === list.length - 1;
+      const [back, on] = this._lang() === "it" ? ["Indietro", "Avanti"] : ["Back", "Forward"];
+      prev.setAttribute("aria-label", back); next.setAttribute("aria-label", on);
+
+      const label = `${this._raw("month_new").replace(/\s*\{.*/, "")}, ${this._raw("month_full").replace(/\s*\{.*/, "")}`;
+      strip.hidden = style !== "strip"; reel.hidden = style === "strip";
+      if (style === "strip") {
+        strip.setAttribute("aria-valuemin", 1); strip.setAttribute("aria-valuemax", 30); strip.setAttribute("aria-valuenow", pos + 1); strip.setAttribute("aria-valuetext", `${long(at.t)}, ${read(pos)}`);
+        strip.setAttribute("aria-label", label);
+        return;
+      }
+
+      /* The row of big moons is drawn once a day, after that only the marked one changes */
+      const room = this._width - 12, size = main ? 52 : 34, many = main ? clamp(Math.floor(room / 78), 3, 6) : clamp(Math.floor(room / 46), 5, 11);
+      reel.className = main ? "reel big" : "reel"; reel.style.setProperty("--cell", `${room / many}px`); reel.style.setProperty("--size", `${size}px`); reel.setAttribute("aria-label", label);
+      const html = list.map((q, i) => {
+        const num = parts(q.t, p.tz).day, first = i === 0 || num === 1, short = this._day(q.t, p.tz);
+        return `<button type="button" data-i="${i}" aria-label="${esc(`${long(q.t)}, ${read(i)}`)}"><span>${esc(main ? phase(q) : this._day(q.t, p.tz, { weekday: "short" }))}</span><canvas width="${size * 2}" height="${size * 2}"></canvas><b>${esc(main || first ? short : num)}</b><i>${events(i).slice(0, 3).map((k) => `<u style="background:${DOT(k.e.id)}"></u>`).join("")}</i></button>`;
+      }).join("");
+      if (reel._html !== html) {
+        put(reel, html); this._reeled = null;
+        const south = p.lat < 0;
+        reel.querySelectorAll("canvas").forEach((c, i) => { const g = c.getContext("2d"), q = list[i]; g.scale(2, 2); paintMoon(g, size / 2, size / 2, size / 2, { lit: q.lit, tilt: q.age > 180 !== south ? 180 : 0, dark: "#30365f" }); });
+      }
+      if (this._reeled === pos) return;
+      const jump = this._reeled === null; this._reeled = pos;
+      reel.querySelectorAll("button").forEach((b, i) => {
+        b.setAttribute("aria-current", i === pos); b.tabIndex = i === pos ? 0 : -1;
+        if (i === pos) reel.scrollTo({ left: b.offsetLeft - (reel.clientWidth - b.offsetWidth) / 2, behavior: jump || (this._still && this._still.matches) ? "auto" : "smooth" });
+      });
     }
 
     /* ---- Drawing ---- */
-    _height() { return Math.round(clamp(this._width * 0.665, 212, 252)); }
+    _height(title = this._view.p.title) { return Math.round(clamp(this._width * 0.665, 212, 252)) - (title ? 0 : 20); }
     _fit(c, w, h) {
       const d = Math.min(2, window.devicePixelRatio || 1), a = Math.round(w * d), b = Math.round(h * d);
       if (c.width !== a || c.height !== b) { c.width = a; c.height = b; c.style.height = `${h}px`; }
@@ -1974,7 +2056,7 @@
       if (v.horizon) {
         this._under = this._under || document.createElement("canvas"); this._over = this._over || document.createElement("canvas");
         const g = this._fit(this._under, w, h), o = this._fit(this._over, w, h), { pts, dark, times, peak } = v.sky, n = v.n, base = h - 60, { m, now, p } = v;
-        const X = (t) => ((t - n.start) / DAY) * w, slope = Math.min(base - 88, 66 + Math.max(0, peak) * 0.5) / Math.max(peak, 20), drop = 22, Y = (e) => (e >= 0 ? base - e * slope : base + drop * (1 - Math.exp((e * slope) / drop)));
+        const X = (t) => ((t - n.start) / DAY) * w, slope = Math.min(base - (p.title ? 88 : 68), 66 + Math.max(0, peak) * 0.5) / Math.max(peak, 20), drop = 22, Y = (e) => (e >= 0 ? base - e * slope : base + drop * (1 - Math.exp((e * slope) / drop)));
         const at = (x) => { const f = clamp((x / w) * 144, 0, 143.999), i = Math.floor(f); return { sun: lerp(pts[i].sun, pts[i + 1].sun, f - i), moon: lerp(pts[i].moon, pts[i + 1].moon, f - i) }; };
         v.geo = { at, base };
         /* The sky from noon to noon: each column has the color of its own hour */
@@ -2036,11 +2118,11 @@
         paintMoon(o, mx, y, isUp ? 16 : 11, { lit: m.lit, tilt: m.tilt, face: m.face, dark: night > 0.3 ? "#2b3150" : isUp ? "rgba(70,100,150,.45)" : "#2b3150" }); o.globalAlpha = 1;
         v.geo.moon = [mx, y];
       }
-      if (v.month) this._drawMonth(v);
+      if (v.month && this._config.month_style === "strip") this._drawMonth(v);
     }
 
     _drawMonth(v) {
-      const c = this._$.mo.querySelector("canvas"), w = this._width, h = 100, g = this._fit(c, w, h), d = v.month, gap = this._gap(), cy = 41, amp = 19, r = Math.min(gap * 0.46, 7.5), pick = this._night ?? 0, south = v.p.lat < 0;
+      const c = this._$.strip, w = this._width, h = 100, g = this._fit(c, w, h), d = v.month, gap = this._gap(), cy = 41, amp = 19, r = Math.min(gap * 0.46, 7.5), pick = this._night, south = v.p.lat < 0;
       g.clearRect(0, 0, w, h);
       const Y = (age) => cy + amp * cos(age), wave = [];
       for (let i = 0; i <= 29; i += 0.25) { const a = d.nights[Math.floor(i)], b = d.nights[Math.min(29, Math.floor(i) + 1)]; wave.push([16 + i * gap, Y(a.age + mod(b.age - a.age) * (i % 1))]); }
@@ -2052,7 +2134,7 @@
       };
       d.nights.forEach((q, i) => i !== pick && spot(q, i)); spot(d.nights[pick], pick);
       const seen = {};
-      for (const { e, i } of v.marks) { const k = seen[i] = (seen[i] || 0) + 1; disc(g, 16 + i * gap, 73 + (k - 1) * 5.5, 2.2, e.id === "black" ? "#9aa2d8" : COLORS[e.id]); }
+      for (const { e, i } of v.marks) { const k = seen[i] = (seen[i] || 0) + 1; disc(g, 16 + i * gap, 73 + (k - 1) * 5.5, 2.2, DOT(e.id)); }
       /* Dates on Mondays */
       let last = null;
       d.nights.forEach((q, i) => {
@@ -2094,7 +2176,7 @@
     }
 
     _paintEvent(v) {
-      const w = this._width, h = this._height(), node = this._$.ev, g = this._fit(node.querySelector("canvas"), w, h), e = v.e, p = v.p, k = Math.min(h / H, w / W), now = this._now;
+      const w = this._width, h = Math.max(212, this._height()), node = this._$.ev, g = this._fit(node.querySelector("canvas"), w, h), e = v.e, p = v.p, k = Math.min(h / H, w / W), now = this._now;
       /* From card pixels to the 340 x 226 drawing space, centered and aligned to the bottom */
       const x0 = (w - W * k) / 2, y0 = h - H * k;
       L = -x0 / k; R = W + x0 / k; T = -y0 / k; SMALL = 11 / k; FONT = getComputedStyle(this).fontFamily || "sans-serif";
@@ -2149,9 +2231,10 @@
     const texts = (group, icon) => ({ type: "expandable", name: "texts", title: E[`_t_${group}`], icon, schema: TEXT_GROUPS[group].map((name) => ({ name, selector: { text: {} } })) });
     return [
       { name: "name", selector: { text: {} } },
+      toggle("show_header"),
       { type: "grid", name: "", schema: [choice("language", OPTIONS.language), choice("motion", OPTIONS.motion)] },
       { type: "expandable", title: E._moon, icon: "mdi:moon-waning-crescent", schema: [
-        toggle("show_header"), toggle("horizon"), toggle("month"),
+        toggle("horizon"), toggle("month"), choice("month_style", OPTIONS.month_style),
         { name: "fields", selector: { select: { multiple: true, mode: "dropdown", options: FIELDS.map((value) => ({ value, label: X[`field_${value}`] })) } } },
         toggle("field_icons"),
       ] },

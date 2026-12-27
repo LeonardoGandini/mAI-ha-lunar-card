@@ -56,6 +56,13 @@ icons:
   dark: fas:eye-slash
 ```
 
+No title, and big moons that are easy to tap on a wall tablet:
+
+```yaml
+type: custom:mai-ha-lunar-card
+month_style: week
+```
+
 More values, and the event scene above the horizon instead of in its place:
 
 ```yaml
@@ -85,10 +92,11 @@ visibility:
 
 | Option          | Values                        | Default        | Description |
 | --------------- | ----------------------------- | -------------- | ----------- |
-| `name`          | text                          | location name  | Title |
-| `show_header`   | boolean                       | `true`         | Title and time |
+| `name`          | text                          | empty          | Title. When it's empty the first line, with the time, goes away and the card gets shorter |
+| `show_header`   | boolean                       | `true`         | `false` hides title and time without deleting the title |
 | `horizon`       | boolean                       | `true`         | The moon horizon |
-| `month`         | boolean                       | `true`         | The month of moons. Tap a night to read it |
+| `month`         | boolean                       | `true`         | The moon phases. Use the arrows, or tap a moon |
+| `month_style`   | `strip`, `week`, `phases`     | `strip`        | How the moon phases look, see below |
 | `fields`        | list, see below               | `[moonrise, moonset, dark]` | Values under the horizon. `[]` hides them |
 | `field_icons`   | boolean                       | `false`        | An icon next to each value |
 | `icons`         | object                        |                | Your own icons, see below |
@@ -110,6 +118,16 @@ visibility:
 
 `fields` can hold `moonrise`, `moonset`, `dark`, `highest`, `elevation`, `azimuth`, `distance`, `age`, `new`, `full`, `sunset`, `sunrise` and `clouds`, in any order.
 
+### `month_style`
+
+| Value    | In the editor | What it shows |
+| -------- | ------------- | ------------- |
+| `strip`  | Style 1       | The whole month in one line. Slide a finger along it, or tap the dates of new and full moon |
+| `week`   | Style 2       | Big moons, about a week at a time. Swipe for the rest of the month |
+| `phases` | Style 3       | Only new moon, quarters and full moon, three months ahead with the exact time |
+
+All three have arrows: tap for one step, hold to keep going. Tap the text between them to go back.
+
 ### `events`
 
 The keys are `lunar`, `solar`, `super`, `blue`, `black`, `harvest`, `shine`, `meteor`, `pair`, `occ`, `aurora`, `iss` and `season`. [What they are](events.md).
@@ -126,7 +144,7 @@ Leave a text out to keep the default in the chosen language. The visual editor l
 
 | Group       | Keys |
 | ----------- | ---- |
-| Moon        | `moon_` plus the phase, such as `moon_full`, then `detail_up`, `detail_down`, `lit`, `month_new`, `month_full`, `dark_none`, `age_days`, `cloud_note` |
+| Moon        | `moon_` plus the phase, such as `moon_full`, then `detail_up`, `detail_down`, `lit`, `month_tonight`, `month_new`, `month_full`, `dark_none`, `age_days`, `cloud_note` |
 | Values      | `field_` plus the name of a value, such as `field_dark` |
 | Bar         | `bar_days`, `bar_today`, `bar_evening`, `bar_tonight`, `bar_all_day`, `bar_soon`, `bar_now`, `bar_preview`, `wiki_link` |
 | Event names | `ev_` plus the event, such as `ev_super`, `ev_lunar_total`, `ev_season_spring` |

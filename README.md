@@ -25,7 +25,7 @@
 
 Each event comes with a short link to its Wikipedia page. [Meet them all](docs/events.md).
 
-Choose the events, values, icons, colors and texts in the visual editor. **No code needed.** English and Italian included.
+Choose one of three styles for the moon phases, plus events, values, icons, colors and texts, in the visual editor. **No code needed.** English and Italian included.
 
 ## Install
 

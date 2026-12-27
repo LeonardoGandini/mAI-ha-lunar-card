@@ -24,7 +24,7 @@ Only events you can see from your home are announced. If two fall on the same ni
 
 - **Tap the bar** to open or close the scene.
 - **Tap the scene** to switch between the diagram and the effect.
-- **Tap a night** in the month of moons to read its events.
+- **Pick a night** in the moon phases, with the arrows or a tap, to read its events.
 
 After five minutes the card goes back to its own choice.
 
