@@ -1544,8 +1544,8 @@
     .bar svg{flex:none;transition:transform .2s}.bar[aria-expanded=true] svg{transform:rotate(180deg)}
     .bar path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .wiki{border-top:1px solid rgba(255,255,255,.14)}
-    .wiki a{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:42px;box-sizing:border-box;padding:8px 16px;font-size:13px;line-height:1.45;color:var(--dim);text-decoration:none}
-    .wiki a+a{padding-top:0}.wiki ha-icon{--mdc-icon-size:18px}.wiki b{margin-left:auto;font-weight:500;color:#b9c4ff}
+    .wiki a{display:flex;align-items:center;gap:8px;min-height:42px;box-sizing:border-box;padding:8px 16px;font-size:13px;line-height:1.45;color:var(--dim);text-decoration:none}
+    .wiki a+a{padding-top:0}.wiki ha-icon{--mdc-icon-size:18px}.wiki span{min-width:0}.wiki b{flex:none;margin-left:auto;font-weight:500;color:#b9c4ff}
     .wiki a:hover{color:#fff}.wiki a:hover b{text-decoration:underline}
     :focus-visible{outline:2px solid #8fd0ff;outline-offset:-2px}
     @media (prefers-reduced-motion:reduce){.bar svg{transition:none}}
