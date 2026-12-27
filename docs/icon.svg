@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="mAI HA Lunar Card icon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1034"/><stop offset=".6" stop-color="#29307a"/><stop offset="1" stop-color="#8a5c86"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/><stop offset=".45" stop-color="#f3e4ba" stop-opacity=".34"/><stop offset="1" stop-color="#f3e4ba" stop-opacity="0"/></radialGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
+    <clipPath id="past"><rect width="318" height="348"/></clipPath>
+    <clipPath id="disc"><circle cx="318" cy="180" r="66"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="348" fill="url(#sky)"/>
+    <rect y="348" width="512" height="164" fill="#10132e"/>
+    <g fill="#fff"><circle cx="92" cy="92" r="9"/><circle cx="188" cy="60" r="6"/><circle cx="58" cy="206" r="6"/><circle cx="446" cy="74" r="8"/><circle cx="462" cy="222" r="6"/><circle cx="146" cy="162" r="5"/></g>
+    <circle cx="318" cy="180" r="176" fill="url(#glow)"/>
+    <path d="M96 348C158 262 190 148 262 148S366 262 428 348Z" fill="#f3e4ba" fill-opacity=".62" clip-path="url(#past)"/>
+    <path d="M-10 412C58 412 76 376 96 348C158 262 190 148 262 148S366 262 428 348C448 376 466 412 522 412" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M0 348H512" stroke="#fff" stroke-width="12"/>
+    <circle cx="318" cy="180" r="66" fill="#fbf3dc" stroke="#fff" stroke-width="16"/>
+    <g clip-path="url(#disc)">
+      <g fill="#cfc3a2"><circle cx="292" cy="158" r="19"/><circle cx="284" cy="204" r="11"/><circle cx="324" cy="212" r="15"/><circle cx="326" cy="140" r="9"/></g>
+      <path d="M318 106A74 74 0 0 1 318 254A40 74 0 0 0 318 106Z" fill="#2b3270"/>
+    </g>
+  </g>
+</svg>

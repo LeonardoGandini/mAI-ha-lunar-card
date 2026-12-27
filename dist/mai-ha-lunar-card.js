@@ -7,7 +7,7 @@
  * Testing project, built with AI. See the README.
  */
 {
-  const VERSION = "0.2.0";
+  const VERSION = "0.3.0";
   const TAG = "mai-ha-lunar-card";
 
   /* ------------------------------------------------------------------ */
@@ -47,11 +47,13 @@
       month_full: "Full moon {date}",
       bar_days: "{in}, {date}",
       bar_today: "Today at {start}",
+      bar_evening: "Tonight at {start}",
       bar_tonight: "Tonight at {start}",
       bar_all_day: "Today, {time}",
       bar_soon: "In {minutes} min",
       bar_now: "Now, until {end}",
       bar_preview: "Preview",
+      wiki_link: "Wikipedia: {page}",
       cloud_note: "Clouds {clouds}%, may be hidden",
       ev_lunar_total: "Total lunar eclipse",
       ev_lunar_partial: "Partial lunar eclipse",
@@ -167,11 +169,13 @@
       month_full: "Luna piena {date}",
       bar_days: "{in}, {date}",
       bar_today: "Oggi alle {start}",
+      bar_evening: "Stasera alle {start}",
       bar_tonight: "Stanotte alle {start}",
       bar_all_day: "Oggi, {time}",
       bar_soon: "Tra {minutes} min",
       bar_now: "Adesso, fino alle {end}",
       bar_preview: "Anteprima",
+      wiki_link: "Wikipedia: {page}",
       cloud_note: "Nuvole {clouds}%, forse non si vede",
       ev_lunar_total: "Eclissi totale di luna",
       ev_lunar_partial: "Eclissi parziale di luna",
@@ -259,7 +263,7 @@
   const keys = (test) => Object.keys(TEXTS.en).filter((k) => test.test(k));
   const TEXT_GROUPS = {
     moon: keys(/^(moon|detail|lit|field|dark|age|month|cloud)/),
-    events: keys(/^(bar|ev)_/),
+    events: keys(/^(bar|ev|wiki)_/),
     scenes: keys(/^(lunar|solar|super|blue|black|harvest|shine|meteor|pair|occ|aurora|iss|season)_/),
     words: keys(/^(label|planet|shower|dir|points)/),
   };
@@ -270,7 +274,7 @@
       name: "Title (empty = location name)", language: "Language", latitude: "Latitude", longitude: "Longitude", time_zone: "Time zone",
       _loc: "Location (empty = Home Assistant location)", _default: "Default", auto: "Same as Home Assistant",
       _moon: "Moon and month", show_header: "Show title and time", horizon: "Show the moon horizon", month: "Show the month of moons", fields: "Values under the horizon",
-      _ev: "Sky events", event_bar: "Countdown bar on top", event_days: "Announce events this many days before", diagram_days: "Open the diagram this many days before",
+      _ev: "Sky events", event_bar: "Countdown bar on top", wiki: "Wikipedia link at the bottom", event_days: "Announce events this many days before", diagram_days: "Open the diagram this many days before",
       event_view: "Where the event scene goes", replace: "In place of the horizon", stack: "Above the horizon", event_color: "Bar color", event: "Each event has its own",
       motion: "Motion", full: "Full", calm: "Calm: full for 20 seconds, then slow", still: "Still", preview_event: "Preview an event (turn off when done)", none: "Off",
       _pick: "What to show for each event", both: "Both: diagram, then effect", diagram: "Diagram only", effect: "Effect only", off: "Never",
@@ -283,7 +287,7 @@
       name: "Titolo (vuoto = nome della posizione)", language: "Lingua", latitude: "Latitudine", longitude: "Longitudine", time_zone: "Fuso orario",
       _loc: "Posizione (vuoto = posizione di Home Assistant)", _default: "Predefinito", auto: "Come Home Assistant",
       _moon: "Luna e mese", show_header: "Mostra titolo e ora", horizon: "Mostra l'orizzonte lunare", month: "Mostra il mese di lune", fields: "Valori sotto l'orizzonte",
-      _ev: "Eventi del cielo", event_bar: "Barra con il conto alla rovescia", event_days: "Annuncia gli eventi quanti giorni prima", diagram_days: "Apri il diagramma quanti giorni prima",
+      _ev: "Eventi del cielo", event_bar: "Barra con il conto alla rovescia", wiki: "Link a Wikipedia in basso", event_days: "Annuncia gli eventi quanti giorni prima", diagram_days: "Apri il diagramma quanti giorni prima",
       event_view: "Dove va la scena dell'evento", replace: "Al posto dell'orizzonte", stack: "Sopra l'orizzonte", event_color: "Colore della barra", event: "Ogni evento ha il suo",
       motion: "Movimento", full: "Completo", calm: "Calmo: completo per 20 secondi, poi lento", still: "Fermo", preview_event: "Anteprima di un evento (da spegnere dopo)", none: "Spenta",
       _pick: "Cosa mostrare per ogni evento", both: "Entrambi: diagramma, poi effetto", diagram: "Solo diagramma", effect: "Solo effetto", off: "Mai",
@@ -303,7 +307,7 @@
   const FIELDS = ["moonrise", "moonset", "dark", "highest", "elevation", "azimuth", "distance", "age", "new", "full", "sunset", "sunrise", "clouds"];
   const DEFAULTS = {
     language: "auto", show_header: true, horizon: true, month: true, fields: ["moonrise", "moonset", "dark"], field_icons: false,
-    event_bar: true, event_days: 10, diagram_days: 3, event_view: "replace", event_color: "event", motion: "calm", preview_event: "none",
+    event_bar: true, wiki: true, event_days: 10, diagram_days: 3, event_view: "replace", event_color: "event", motion: "calm", preview_event: "none",
     clouds: true, aurora_from: 0,
   };
 
@@ -366,7 +370,7 @@
     const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T), Q = T + 1;
     const C = sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + sin(2 * M) * (0.019993 - 0.000101 * T) + sin(3 * M) * 0.000289;
     const pull = 0.00134 * cos(153.23 + 22518.7541 * Q) + 0.00154 * cos(216.57 + 45037.5082 * Q) + 0.002 * cos(312.69 + 32964.3577 * Q)
-      + 0.00179 * sin(297.85 + 445267.1114 * T);
+      + 0.00179 * sin(297.85 + 445267.1114 * T) + 0.00178 * sin(231.19 + 20.2 * Q) - 0.00098;
     return { lam: mod(L + C - 0.00569 + pull), bet: 0, au: (1.000001018 * (1 - e * e)) / (1 + e * cos(M + C)) };
   }
 
@@ -430,8 +434,9 @@
   function moon(ms, lat, lon) {
     const { m, s, mv, sv } = vectors(ms), a = look(ms, lat, lon, mv), b = look(ms, lat, lon, sv), age = mod(m.lam - s.lam);
     const psi = Math.acos(clamp(cos(m.bet) * cos(age), -1, 1)), i = Math.atan2(s.au * AU * Math.sin(psi), m.km - s.au * AU * Math.cos(psi));
-    const [x, y] = offset(a, b);
-    return { el: a.el, az: a.az, km: m.km, age, lit: (1 + Math.cos(i)) / 2, tilt: Math.atan2(x, y) / RAD - 90, sun: b.el };
+    const [x, y] = offset(a, b), pole = [0, -sin(23.436), cos(23.436)];
+    /* face: how far the moon's own north is turned from straight up, clockwise. Its axis points to the pole of the ecliptic within 2°. */
+    return { el: a.el, az: a.az, km: m.km, age, lit: (1 + Math.cos(i)) / 2, tilt: Math.atan2(x, y) / RAD - 90, face: Math.atan2(dot(pole, a.right), dot(pole, a.up)) / RAD, sun: b.el };
   }
   const moonEl = (ms, lat, lon) => { const T = centuries(ms), m = moonGeo(T); return look(ms, lat, lon, equator(m, m.km, T)).el; };
   const sunAt = (ms, lat, lon) => { const T = centuries(ms), s = sunGeo(T); return look(ms, lat, lon, equator(s, s.au * AU, T)); };
@@ -648,7 +653,7 @@
       if (!near && !harvest && !(blue && want("blue"))) return;
       const m = moonNight(f, lat, lon);
       if (!m) return;
-      const e = { t: f, start: m.rise, end: m.set, rise: m.rise, km };
+      const e = { t: f, start: m.rise, end: m.set, rise: m.rise, km, face: moon(m.rise + HOUR, lat, lon).face };
       if (near) add("super", { ...e, far: farthestFull(f) });
       if (blue && want("blue")) add("blue", { ...e, first: fulls[i - 1] });
       if (harvest) {
@@ -669,21 +674,23 @@
         const q = night(n + side * d * DAY - (side < 0 ? DAY / 2 : 0), lat, lon), t = side > 0 ? q.dusk : q.dawn;
         if (!t || (t - n) * side < 1.2 * DAY) continue;
         const m = moon(t, lat, lon);
-        if (m.el > 6 && m.lit < 0.16) best = { t, start: side > 0 ? t - 20 * MIN : t - 70 * MIN, end: side > 0 ? t + 70 * MIN : t + 20 * MIN, evening: side > 0, az: m.az, lit: m.lit, tilt: m.tilt };
+        if (m.el > 6 && m.lit < 0.16) best = { t, start: side > 0 ? t - 20 * MIN : t - 70 * MIN, end: side > 0 ? t + 70 * MIN : t + 20 * MIN, evening: side > 0, az: m.az, lit: m.lit, tilt: m.tilt, face: m.face };
       }
       if (best) add("shine", best);
     }
     if (want("meteor")) for (const s of SHOWERS) {
-      let p = sunReaches(s[1], a - 3 * DAY);
-      if (p > b + 2 * DAY) continue;
-      const e = meteorNight(s, p, lat, lon);
-      if (e) add("meteor", { ...e, t: e.max, shower: s[0], radiant: [s[4], s[5]] });
+      for (let p = sunReaches(s[1], a - 3 * DAY); p <= b + 2 * DAY; p = sunReaches(s[1], p + 300 * DAY)) {
+        const e = meteorNight(s, p, lat, lon);
+        if (e) add("meteor", { ...e, t: e.max, shower: s[0], radiant: [s[4], s[5]] });
+      }
     }
     if (want("season")) for (let q = 0; q < 4; q++) {
-      const t = sunReaches(q * 90, a - 2 * DAY, (x) => mod(sunGeo(centuries(x)).lam));
-      if (t > b + DAY) continue;
-      const p = parts(t, tz), from = wallTime(p.year, p.month, p.day, 0, tz);
-      add("season", { t, start: from, end: from + DAY - MIN, quarter: q, allDay: true });
+      /* With nutation, which shifts the moment by up to seven minutes */
+      const lam = (x) => { const T = centuries(x); return mod(sunGeo(T).lam - 0.00478 * sin(125.04 - 1934.136 * T)); };
+      for (let t = sunReaches(q * 90, a - 2 * DAY, lam); t <= b + DAY; t = sunReaches(q * 90, t + 300 * DAY, lam)) {
+        const p = parts(t, tz), from = wallTime(p.year, p.month, p.day, 0, tz);
+        add("season", { t, start: from, end: from + DAY - MIN, quarter: q, allDay: true });
+      }
     }
     if (want("pair")) pairs(a, b, lat, lon).forEach((e) => add("pair", e));
     if (want("occ")) hidden(a, b, lat, lon).forEach((e) => add("occ", e));
@@ -698,6 +705,57 @@
   /* The most distant full moon within seven months */
   function farthestFull(f) {
     return phases(f - 210 * DAY, f + 210 * DAY, 180).map((t) => ({ t, km: moonGeo(centuries(t)).km })).sort((p, q) => q.km - p.km)[0];
+  }
+
+  /* ---- Wikipedia: page name and code of Wikipedia's own short address, https://w.wiki/code ---- */
+  const WIKI = {
+    lunar: { en: ["Lunar eclipse", "3kM8"], it: ["Eclissi lunare", "7tzJ"] },
+    solar: { en: ["Solar eclipse", "3ikQ"], it: ["Eclissi solare", "3NSij"] },
+    super: { en: ["Supermoon", "3NSZz"], it: ["Superluna", "3NSin"] },
+    blue: { en: ["Blue moon", "3NSaQ"], it: ["Luna blu", "3NSio"] },
+    black: { en: ["New moon", "AVdN"], it: ["Novilunio", "3NSit"] },
+    harvest: { en: ["Harvest moon", "3NSaT"] },
+    shine: { en: ["Earthlight", "3NSaX"], it: ["Luce cinerea", "3NSix"] },
+    quadrantids: { en: ["Quadrantids", "3NSab"], it: ["Quadrantidi", "3NSi$"] },
+    lyrids: { en: ["Lyrids", "3NSae"], it: ["Liridi", "3NSmu"] },
+    eta_aquariids: { en: ["Eta Aquariids", "9x6M"], it: ["Eta Aquaridi", "3NSmx"] },
+    perseids: { en: ["Perseids", "LQx"], it: ["Perseidi", "3K9jD"] },
+    orionids: { en: ["Orionids", "3NSfR"], it: ["Orionidi", "3NSn2"] },
+    leonids: { en: ["Leonids", "3NSfV"], it: ["Leonidi", "3NSn4"] },
+    geminids: { en: ["Geminids", "AtSP"], it: ["Geminidi", "3NSn8"] },
+    pair: { en: ["Conjunction", "8SCT"], it: ["Congiunzione", "3NSn9"] },
+    occ: { en: ["Occultation", "3NSfc"], it: ["Occultazione", "3NSnB"] },
+    aurora: { en: ["Aurora", "3ice"], it: ["Aurora polare", "CDUP"] },
+    iss: { en: ["International Space Station", "tTY"], it: ["Stazione spaziale internazionale", "AUDG"] },
+    season0: { en: ["March equinox", "76AY"], it: ["Equinozio", "3NSpy"] },
+    season1: { en: ["June solstice", "439j"], it: ["Solstizio", "3NSp$"] },
+    season2: { en: ["September equinox", "76AZ"], it: ["Equinozio", "3NSpy"] },
+    season3: { en: ["December solstice", "6fve"], it: ["Solstizio", "3NSp$"] },
+    "solar 2027-08-02": { en: ["Solar eclipse of August 2, 2027", "TYw7"], it: ["Eclissi solare del 2 agosto 2027", "3NSwa"] },
+    "lunar 2028-01-12": { en: ["January 2028 lunar eclipse", "3NSqG"] },
+    "solar 2028-01-26": { en: ["Solar eclipse of January 26, 2028", "3NSq3"], it: ["Eclissi solare del 26 gennaio 2028", "3NSwc"] },
+    "lunar 2028-07-06": { en: ["July 2028 lunar eclipse", "3NStZ"] },
+    "lunar 2028-12-31": { en: ["December 2028 lunar eclipse", "3NStd"] },
+    "solar 2029-06-12": { en: ["Solar eclipse of June 12, 2029", "3NSq4"], it: ["Eclissi solare del 12 giugno 2029", "3NSwe"] },
+    "lunar 2029-06-26": { en: ["June 2029 lunar eclipse", "3NStg"] },
+    "lunar 2029-12-20": { en: ["December 2029 lunar eclipse", "3NStk"] },
+    "solar 2030-06-01": { en: ["Solar eclipse of June 1, 2030", "3NSq7"], it: ["Eclissi solare del 1º giugno 2030", "3NSwi"] },
+    "lunar 2030-06-15": { en: ["June 2030 lunar eclipse", "3NStm"] },
+    "lunar 2032-10-18": { en: ["October 2032 lunar eclipse", "3NStn"] },
+    "solar 2033-03-30": { en: ["Solar eclipse of March 30, 2033", "3NSqA"], it: ["Eclissi solare del 30 marzo 2033", "3NSwk"] },
+    "lunar 2033-04-14": { en: ["April 2033 lunar eclipse", "3NStp"] },
+    "solar 2034-03-20": { en: ["Solar eclipse of March 20, 2034", "3NSqD"], it: ["Eclissi solare del 20 marzo 2034", "3NSwm"] },
+    "lunar 2034-09-28": { en: ["September 2034 lunar eclipse", "3NSts"] },
+    "lunar 2035-08-19": { en: ["August 2035 lunar eclipse", "3NStu"] },
+    "lunar 2036-02-11": { en: ["February 2036 lunar eclipse", "3NSty"] },
+    "lunar 2036-08-07": { en: ["August 2036 lunar eclipse", "3NSwY"] },
+    "solar 2036-08-21": { en: ["Solar eclipse of August 21, 2036", "3NSqF"], it: ["Eclissi solare del 21 agosto 2036", "3NSwo"] },
+  };
+  /* The page of an event. Eclipses have one for their exact date. Without a page in your language, the English one. */
+  function wikiPage(e, lang) {
+    const exact = WIKI[`${e.id} ${new Date(e.max || 0).toISOString().slice(0, 10)}`] || {}, any = WIKI[e.id === "meteor" ? e.shower : e.id === "season" ? `season${e.quarter}` : e.id] || {};
+    const own = exact[lang] || any[lang], hit = own || exact.en || any.en;
+    return hit ? { page: own ? hit[0] : `${hit[0]} (EN)`, short: `w.wiki/${hit[1]}`, url: `https://w.wiki/${hit[1]}` } : null;
   }
 
   /* Two planets less than a degree apart, when you can see both */
@@ -749,7 +807,7 @@
         const start = root(f, mid - 2 * HOUR, mid), end = root(f, mid, mid + 2 * HOUR), clear = (t) => rel(t).el > 3 && (n === "venus" || sunEl(t, lat, lon) < -3);
         if (!clear(start) && !clear(end)) continue;
         const m = moon(mid, lat, lon);
-        out.push({ t: start, start, end, planet: n, lit: m.lit, tilt: m.tilt, in: rel(start), out: rel(end), day: m.sun > -3 });
+        out.push({ t: start, start, end, planet: n, lit: m.lit, tilt: m.tilt, face: m.face, in: rel(start), out: rel(end), day: m.sun > -3 });
       }
     }
     return out;
@@ -784,7 +842,7 @@
     lunar: "mdi:moon-waning-gibbous", solar: "mdi:weather-sunny", super: "mdi:moon-full", blue: "mdi:circle-double", black: "mdi:moon-new", harvest: "mdi:barley", shine: "mdi:moon-waxing-crescent",
     meteor: "mdi:star-shooting", pair: "mdi:creation", occ: "mdi:telescope", aurora: "mdi:aurora", iss: "mdi:space-station", season: "mdi:sun-angle",
     moonrise: "mdi:weather-moonset-up", moonset: "mdi:weather-moonset-down", dark: "mdi:weather-night", highest: "mdi:arrow-collapse-up", elevation: "mdi:angle-acute", azimuth: "mdi:compass-outline",
-    distance: "mdi:map-marker-distance", age: "mdi:calendar-clock", new: "mdi:moon-new", full: "mdi:moon-full", sunset: "mdi:weather-sunset-down", sunrise: "mdi:weather-sunset-up", clouds: "mdi:weather-partly-cloudy",
+    distance: "mdi:map-marker-distance", age: "mdi:calendar-clock", new: "mdi:moon-new", full: "mdi:moon-full", sunset: "mdi:weather-sunset-down", sunrise: "mdi:weather-sunset-up", clouds: "mdi:weather-partly-cloudy", wiki: "mdi:wikipedia",
   };
   const GROUND = "#10132e", N1 = "#0c1130", N2 = "#242c66", PLANET = { venus: "#fff4cf", mars: "#ff8a5a", jupiter: "#ffdfb0", saturn: "#f1d38f" };
 
@@ -821,6 +879,8 @@
     q.addColorStop(0, rgba(c, a)); q.addColorStop(0.35, rgba(c, a * 0.42)); q.addColorStop(1, rgba(c, 0));
     g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
   };
+  /* Rounded box. Older tablets have no roundRect, there the corners stay square */
+  const box = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
   const setFont = (g, z, w) => { g.font = `${w || 400} ${Math.max(z, SMALL)}px ${FONT}`; };
   const txt = (g, s, x, y, z = 13, o = {}) => { setFont(g, z, o.w); g.textAlign = o.al || "left"; g.fillStyle = o.c || "#fff"; g.fillText(s, x, y); };
   const wide = (g, s, z, w) => { setFont(g, z, w); return g.measureText(s).width; };
@@ -849,21 +909,35 @@
       const q = g.createRadialGradient(-30, -40, 20, 0, 0, Q);
       q.addColorStop(0, "#fffaec"); q.addColorStop(0.75, "#efe6cd"); q.addColorStop(1, "#cfc4a6");
       g.fillStyle = q; g.fillRect(-Q, -Q, 320, 320);
-      /* Soft ellipses made of gradients: canvas blur does not work in Safari */
-      for (const [x, y, a, b] of [[-62, -58, 40, 34], [-20, -72, 30, 24], [34, -46, 34, 28], [62, -14, 30, 26], [-84, 2, 30, 48], [-46, 36, 34, 26], [22, -6, 22, 18], [78, -52, 16, 20]]) {
-        g.save(); g.translate(x, y); g.rotate(0.4); g.scale(a + 9, b + 9);
-        const s = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-        s.addColorStop(0, "rgba(150,142,128,.56)"); s.addColorStop(0.62, "rgba(150,142,128,.5)"); s.addColorStop(1, "rgba(150,142,128,0)");
-        g.fillStyle = s; g.fillRect(-1, -1, 2, 2); g.restore();
+      /* The real seas, north up: Procellarum, Imbrium, Serenitatis, Tranquillitatis, Crisium, Fecunditatis, Nectaris, Vaporum,
+         Insularum, Nubium, Humorum, Frigoris. Soft ellipses on a layer of their own, so that they melt together.
+         Made with gradients, because canvas blur does not work in Safari. */
+      const seas = document.createElement("canvas"), q2 = seas.getContext("2d");
+      seas.width = seas.height = 320; q2.translate(Q, Q);
+      for (const [x, y, a, b, turn] of [[-92, -30, 30, 50, 0.2], [-84, 22, 26, 34, -0.3], [-104, -62, 18, 26, 0.5], [-42, -66, 43, 36, 0], [-14, -58, 22, 20, 0], [30, -54, 27, 23, 0.3], [56, -16, 33, 23, 0.35], [36, -8, 20, 15, 0], [76, -2, 20, 18, 0],
+        [105, -46, 14, 18, 0.2], [88, 24, 17, 27, 0.2], [62, 34, 13, 13, 0], [4, -24, 14, 9, 0.2], [-48, 2, 28, 18, 0], [-24, 40, 28, 20, 0.2], [-46, 46, 22, 18, 0], [-76, 58, 15, 16, 0], [-32, -115, 40, 3, -0.1], [26, -113, 36, 3, 0.14]]) {
+        q2.save(); q2.translate(x, y); q2.rotate(turn); q2.scale(a + 6, b + 6);
+        const s = q2.createRadialGradient(0, 0, 0, 0, 0, 1);
+        s.addColorStop(0, "rgba(146,139,127,1)"); s.addColorStop(0.7, "rgba(146,139,127,.92)"); s.addColorStop(0.87, "rgba(146,139,127,.4)"); s.addColorStop(1, "rgba(146,139,127,0)");
+        q2.fillStyle = s; q2.fillRect(-1, -1, 2, 2); q2.restore();
       }
-      for (let i = 0; i < 46; i++) {
-        const a = rnd(i + 400) * TAU, d = Math.sqrt(rnd(i + 500)) * 148, s = 2 + rnd(i + 600) ** 3 * 13, x = d * Math.cos(a), y = d * Math.sin(a);
-        disc(g, x, y, s, "rgba(120,110,90,.2)");
-        g.strokeStyle = "rgba(255,252,240,.42)"; g.lineWidth = 1.3; g.beginPath(); g.arc(x + 0.8, y + 0.8, s, 0.2, 2.6); g.stroke();
+      g.globalAlpha = 0.6; g.drawImage(seas, -Q, -Q); g.globalAlpha = 1;
+      /* Craters: mostly in the south, few in the seas */
+      for (let i = 0; i < 90; i++) {
+        const a = rnd(i + 400) * TAU, d = Math.sqrt(rnd(i + 500)) * 150, s = 1.5 + rnd(i + 600) ** 4 * 10, x = d * Math.cos(a), y = d * Math.sin(a);
+        if (y < 55 && rnd(i + 700) < 0.72) continue;
+        disc(g, x, y, s, "rgba(120,110,90,.17)");
+        g.strokeStyle = "rgba(255,252,240,.4)"; g.lineWidth = 1.1; g.beginPath(); g.arc(x + 0.7, y + 0.7, s, 0.2, 2.6); g.stroke();
       }
-      g.strokeStyle = "rgba(255,253,244,.3)"; g.lineWidth = 2;
-      for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3; g.beginPath(); g.moveTo(-14 + 10 * Math.cos(a), 104 + 10 * Math.sin(a)); g.lineTo(-14 + 58 * Math.cos(a), 104 + 58 * Math.sin(a)); g.stroke(); }
-      disc(g, -14, 104, 8, "rgba(255,253,244,.75)");
+      /* Tycho with its long rays, then Copernicus, Kepler and Aristarchus */
+      const rays = (x, y, r, n, len, al) => {
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + rnd(i + x) * 0.5, l = len * (0.55 + 0.45 * rnd(i + 31 + y)), s = g.createLinearGradient(x, y, x + l * Math.cos(a), y + l * Math.sin(a));
+          s.addColorStop(0, `rgba(255,253,244,${al})`); s.addColorStop(1, "rgba(255,253,244,0)"); g.strokeStyle = s; g.lineWidth = r * 0.42; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke();
+        }
+        disc(g, x, y, r, "rgba(255,253,244,.8)"); disc(g, x, y, r * 0.5, "rgba(170,160,138,.45)");
+      };
+      rays(-14, 108, 7, 13, 118, 0.42); rays(-54, -14, 5, 9, 30, 0.5); rays(-98, -12, 3.2, 7, 18, 0.5); rays(-116, -46, 3, 5, 12, 0.5);
       const half = (s) => { const n = document.createElement("canvas"); n.width = n.height = s.width / 2; n.getContext("2d").drawImage(s, 0, 0, n.width, n.width); return n; };
       const a = half(c), b = half(half(a));
       TEX = [c, a, b];
@@ -876,13 +950,13 @@
     g.save(); g.translate(x, y); g.rotate(((o.tilt || 0) * PI) / 180);
     if (o.dark !== null) disc(g, 0, 0, r, o.dark || "#262b52");
     if (o.shine) {
-      g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.rotate((-(o.tilt || 0) * PI) / 180);
+      g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.rotate((((o.face || 0) - (o.tilt || 0)) * PI) / 180);
       g.globalAlpha = o.shine; g.drawImage(face, -r, -r, r * 2, r * 2); g.globalCompositeOperation = "multiply"; disc(g, 0, 0, r, "#7f9fd0"); g.restore();
     }
     g.beginPath(); g.arc(0, 0, r, -PI / 2, PI / 2);
     if (k < 0.995) g.ellipse(0, 0, r * Math.abs(1 - 2 * k), r, 0, PI / 2, k < 0.5 ? -PI / 2 : PI * 1.5, k < 0.5);
     else g.arc(0, 0, r, PI / 2, PI * 1.5);
-    g.save(); g.clip(); g.rotate((-(o.tilt || 0) * PI) / 180); g.drawImage(face, -r, -r, r * 2, r * 2);
+    g.save(); g.clip(); g.rotate((((o.face || 0) - (o.tilt || 0)) * PI) / 180); g.drawImage(face, -r, -r, r * 2, r * 2);
     if (o.tint) { g.globalCompositeOperation = "multiply"; disc(g, 0, 0, r, o.tint); }
     g.restore(); g.restore();
   };
@@ -895,10 +969,10 @@
     g.restore(); disc(g, x, y, r * 0.8, "#fff");
   };
   /* Moon with Earth's shadow over it. dx, dy: shadow center from the moon's center, U: shadow size, all in moon radii */
-  const eclipsed = (g, x, y, r, dx, dy, U = 2.7, dim = 1) => {
+  const eclipsed = (g, x, y, r, dx, dy, U = 2.7, dim = 1, face = 0) => {
     const tot = ease((U + 0.15 - Math.hypot(dx, dy)) / 1 - 0.35);
     glow(g, x, y, r * 2.1, mix("#f6eccb", "#d2532a", tot), lerp(0.34, 0.42, tot) * dim);
-    paintMoon(g, x, y, r);
+    paintMoon(g, x, y, r, { face });
     g.save(); g.beginPath(); g.arc(x, y, r + 0.4, 0, TAU); g.clip();
     const cx = x + dx * r, cy = y + dy * r, q = g.createRadialGradient(cx, cy, r * (U - 1.2), cx, cy, r * (U + 0.12));
     q.addColorStop(0, rgba("#a3381a", lerp(0.94, 0.74, tot))); q.addColorStop(0.72, rgba("#7a2a18", lerp(0.95, 0.78, tot)));
@@ -940,11 +1014,11 @@
   function station(g, x, y, size, turn, t, glint) {
     const s = size / 108;
     g.save(); g.translate(x, y); g.rotate(turn); g.scale(s, s); g.transform(1, 0.1, -0.3, 0.86, 0, 0);
-    const box = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+    const slab = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
     const shade = (a, b, w, h, up, c0 = "#f4f6fa", c1 = "#8d94a8") => {
       const q = up ? g.createLinearGradient(a, 0, a + w, 0) : g.createLinearGradient(0, b, 0, b + h);
       q.addColorStop(0, mix(c1, "#ffffff", 0.35)); q.addColorStop(0.35, c0); q.addColorStop(1, c1);
-      g.fillStyle = q; g.beginPath(); g.roundRect(a, b, w, h, Math.min(w, h) * 0.32); g.fill();
+      g.fillStyle = q; box(g, a, b, w, h, Math.min(w, h) * 0.32);
     };
     const fine = size > 70, face = 0.84 + 0.16 * Math.cos(t * 0.25);
     /* Eight solar wings, two blankets each, turning slowly to follow the sun */
@@ -963,13 +1037,13 @@
         const p = clamp(1 - Math.abs(glint * 1.5 - 0.25 - (cx + 54) / 108 - (dir > 0 ? 0.08 : 0)) * 4.5);
         if (p > 0) { g.fillStyle = `rgba(255,240,205,${(p * 0.75).toFixed(3)})`; g.fillRect(a, top, w, len); }
         /* The newer, shorter panels in front */
-        if (i % 2) box(a + 0.3, dir < 0 ? -5 - len * 0.62 : 7, w - 0.6, len * 0.56, "rgba(36,42,92,.72)");
+        if (i % 2) slab(a + 0.3, dir < 0 ? -5 - len * 0.62 : 7, w - 0.6, len * 0.56, "rgba(36,42,92,.72)");
       }
-      box(cx - 0.35, dir < 0 ? -5 - len : 3, 0.7, len + 2, "#d9dde8");
+      slab(cx - 0.35, dir < 0 ? -5 - len : 3, 0.7, len + 2, "#d9dde8");
     };
     [-48.5, -35, 35, 48.5].forEach((c, i) => { wing(c, -1, i); wing(c, 1, i); });
     /* Truss */
-    box(-54, -1.7, 108, 3.4, "#7f879c"); box(-54, -1.7, 108, 1.1, "#dfe3ec");
+    slab(-54, -1.7, 108, 3.4, "#7f879c"); slab(-54, -1.7, 108, 1.1, "#dfe3ec");
     if (fine) {
       g.strokeStyle = "rgba(28,32,60,.55)"; g.lineWidth = 0.4; g.beginPath();
       for (let k = -54; k < 54; k += 4) { g.moveTo(k, -1.7); g.lineTo(k + 2, 1.7); g.lineTo(k + 4, -1.7); }
@@ -977,13 +1051,13 @@
     }
     /* White radiators */
     for (const c of [-20.5, 13.5]) for (let k = 0; k < 3; k++) {
-      box(c + k * 2.5, 2.6, 2.1, 17, k % 2 ? "#e8ebf3" : "#ffffff");
+      slab(c + k * 2.5, 2.6, 2.1, 17, k % 2 ? "#e8ebf3" : "#ffffff");
       if (fine) { g.strokeStyle = "rgba(110,120,150,.5)"; g.lineWidth = 0.25; g.beginPath(); for (let j = 1; j < 7; j++) { g.moveTo(c + k * 2.5, 2.6 + j * 2.43); g.lineTo(c + k * 2.5 + 2.1, 2.6 + j * 2.43); } g.stroke(); }
     }
-    for (const c of [-41.8, 41.8]) box(c - 1.2, 2, 2.4, 11, "#eef0f6");
+    for (const c of [-41.8, 41.8]) slab(c - 1.2, 2, 2.4, 11, "#eef0f6");
     /* Modules: Russian part at the back, labs in front */
     shade(-2.3, 3, 4.6, 8, true); shade(-2.1, 11.6, 4.2, 12, true, "#e6e3d6", "#8b8878"); shade(-2.5, 24, 5, 13, true, "#dcdccf", "#85857a");
-    for (const d of [-1, 1]) { box(d < 0 ? -13.5 : 3, 28.5, 10.5, 2.8, "#39467e"); if (fine) box(d < 0 ? -13.5 : 3, 29.7, 10.5, 0.3, "#8fa0d8"); }
+    for (const d of [-1, 1]) { slab(d < 0 ? -13.5 : 3, 28.5, 10.5, 2.8, "#39467e"); if (fine) slab(d < 0 ? -13.5 : 3, 29.7, 10.5, 0.3, "#8fa0d8"); }
     shade(-2.6, -11.5, 5.2, 9.5, true); shade(-2.4, -20.5, 4.8, 8.4, true);
     shade(-10.2, -19.2, 7.6, 4.8, false); shade(2.6, -19.6, 11.8, 5.2, false); shade(8.2, -23.6, 4.2, 3.6, true);
     shade(2.7, 4.2, 6, 3.6, false); shade(-8.8, 4.2, 6, 3.6, false, "#e9e4da", "#8f897b");
@@ -1051,7 +1125,7 @@
       effect(g, t, s) {
         const e = s.e, a = e.u1 - 30 * MIN, b = e.u4 + 30 * MIN, m = lerp(a, b, span(s, a, b, 16, t)), h = s.shadow(m), d = Math.hypot(h.x, h.y), tot = ease((e.umbra + 0.15 - d) / 1 - 0.35);
         fillBg(g, mix(N1, "#0a0714", tot), mix(N2, "#2a1226", tot)); stars(g, t, 90, lerp(0.35, 1.1, tot));
-        eclipsed(g, 186, 143, 66, h.x, -h.y, e.umbra);
+        eclipsed(g, 186, 143, 66, h.x, -h.y, e.umbra, 1, s.moon(m).face);
         const stage = lunarStage(e, m);
         return [s.v(`lunar_${stage}`, { start: s.time(e.u1), end: s.time(e.u4) }), stage === "total" ? s.v("lunar_blood") : null];
       },
@@ -1098,7 +1172,7 @@
         const k = ease(ping(t, 14) * 1.25 - 0.1);
         fillBg(g, mix("#1a1d4a", "#10153c", k), mix("#a5566a", "#3a4390", k)); stars(g, t, 50, 0.2 + 0.6 * k);
         const y = lerp(228, 134, k);
-        glow(g, 206, y, 190, mix("#ff9c56", "#f8efd2", k), 0.5); paintMoon(g, 206, y, 80, { tint: mix("#ffa45c", "#ffffff", k) });
+        glow(g, 206, y, 190, mix("#ff9c56", "#f8efd2", k), 0.5); paintMoon(g, 206, y, 80, { tint: mix("#ffa45c", "#ffffff", k), face: s.e.face });
         hills(g, 188, "#1b1d45", 1, 10); hills(g, 204, "#0d0f2a", 1.7, 8);
         return s.v("super_b");
       },
@@ -1121,7 +1195,7 @@
         const x = 176, y = 142;
         glow(g, x, y, 150, "#59a9ff", 0.55);
         for (let i = 0; i < 4; i++) { const q = loop(t + i * 1.5, 6); ring(g, x, y, 54 + q * 92, rgba("#9cd2ff", 0.55 * (1 - q) ** 1.4), 2); }
-        paintMoon(g, x, y, 54, { tint: "#b9dcff" });
+        paintMoon(g, x, y, 54, { tint: "#b9dcff", face: s.e.face });
         return s.v("blue_b");
       },
     },
@@ -1171,7 +1245,7 @@
         return s.v("harvest_a", { day: s.day(D[i0].rise), rise: s.time(D[i0].rise) });
       },
       effect(g, t, s) {
-        fillBg(g, "#2b1c47", "#e08646"); glow(g, 196, 142, 170, "#ffb54d", 0.65); paintMoon(g, 196, 142, 60, { tint: "#ffc066" }); hills(g, 196, "#5a2f33", 1, 5);
+        fillBg(g, "#2b1c47", "#e08646"); glow(g, 196, 142, 170, "#ffb54d", 0.65); paintMoon(g, 196, 142, 60, { tint: "#ffc066", face: s.e.face }); hills(g, 196, "#5a2f33", 1, 5);
         for (let l = 0; l < 2; l++) {
           const step = l ? 7.8 : 9.4;
           for (let i = Math.floor(L / step); i < R / step + 1; i++) {
@@ -1200,7 +1274,7 @@
       effect(g, t, s) {
         const k = 0.12 + 0.42 * ease(ping(t, 8));
         fillBg(g, "#131a4e", "#c97a6a"); stars(g, t, 40, 0.5, { h: 120 - T }); glow(g, 186, 138, 120, "#cfe0ff", 0.22);
-        paintMoon(g, 186, 138, 58, { lit: Math.max(0.03, s.e.lit), tilt: s.e.tilt, dark: "#232a63", shine: k }); hills(g, 208, "#141433", 1.3, 7);
+        paintMoon(g, 186, 138, 58, { lit: Math.max(0.03, s.e.lit), tilt: s.e.tilt, face: s.e.face, dark: "#232a63", shine: k }); hills(g, 208, "#141433", 1.3, 7);
         return s.v(s.e.evening ? "shine_evening" : "shine_morning");
       },
     },
@@ -1275,7 +1349,7 @@
         const x = 170, y = 140, r = 52, { in: a, out: b } = s.e, P = (k) => [x + lerp(a.x, b.x, k) * r, y - lerp(a.y, b.y, k) * r], far = 1.15 / Math.max(0.6, Math.hypot(a.x - b.x, a.y - b.y));
         const k = s.live ? clamp((s.now - s.e.start) / (s.e.end - s.e.start), -far, 1 + far) : lerp(-far, 1 + far, loop(t, 9)), gone = k > 0 && k < 1;
         if (day) disc(g, x, y, r, "rgba(255,255,255,.13)");
-        paintMoon(g, x, y, r, { lit: Math.max(0.045, s.e.lit), tilt: s.e.tilt, dark: day ? null : "#262b52" }); ring(g, x, y, r, "rgba(255,255,255,.75)", 1.2);
+        paintMoon(g, x, y, r, { lit: Math.max(0.045, s.e.lit), tilt: s.e.tilt, face: s.e.face, dark: day ? null : "#262b52" }); ring(g, x, y, r, "rgba(255,255,255,.75)", 1.2);
         line(g, [P(-far), P(0)], "#fff", 1.3); line(g, [P(0), P(1)], "rgba(255,255,255,.6)", 1.3, [3, 5]); line(g, [P(1), P(1 + far)], "#fff", 1.3);
         disc(g, ...P(0), 2.6, "#fff"); disc(g, ...P(1), 2.6, "#fff");
         if (!gone) spark(g, ...P(k), 3.6, PLANET[s.e.planet], t);
@@ -1293,7 +1367,7 @@
         const x = 206, y = 144, r = 60, p = s.live ? clamp((s.now - s.e.start) / (s.e.end - s.e.start)) * 0.26 + 0.36 : loop(t, 8), { in: a, out: b } = s.e, n = Math.max(0.4, Math.hypot(b.x - a.x, b.y - a.y)), dx = (b.x - a.x) / n, dy = (b.y - a.y) / n;
         const at = (q, far) => [x + (q.x + dx * far) * r, y - (q.y + dy * far) * r], c = PLANET[s.e.planet];
         if (day) disc(g, x, y, r, "rgba(255,255,255,.12)");
-        glow(g, x, y, 110, "#ffffff", 0.2); paintMoon(g, x, y, r, { lit: Math.max(0.05, s.e.lit), tilt: s.e.tilt, dark: day ? null : "#262b52" });
+        glow(g, x, y, 110, "#ffffff", 0.2); paintMoon(g, x, y, r, { lit: Math.max(0.05, s.e.lit), tilt: s.e.tilt, face: s.e.face, dark: day ? null : "#262b52" });
         const back = p > 0.62;
         if (p < 0.36) { const q = p / 0.36; spark(g, ...at(a, -1.3 * (1 - q)), q > 0.92 ? (4.6 * (1 - q)) / 0.08 : 4.6, c, t); }
         else if (back) { const q = (p - 0.62) / 0.38, f = q < 0.12 ? 1 + 2.6 * (1 - q / 0.12) : 1, o = at(b, q * 0.9); glow(g, ...o, 16 * f, "#ffffff", 0.75); spark(g, ...o, 4.2, c, t); }
@@ -1469,6 +1543,10 @@
     .bar b{font-weight:500}.bar span{font-size:13px;margin-left:auto;text-align:right}
     .bar svg{flex:none;transition:transform .2s}.bar[aria-expanded=true] svg{transform:rotate(180deg)}
     .bar path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .wiki{border-top:1px solid rgba(255,255,255,.14)}
+    .wiki a{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:42px;box-sizing:border-box;padding:8px 16px;font-size:13px;line-height:1.45;color:var(--dim);text-decoration:none}
+    .wiki a+a{padding-top:0}.wiki ha-icon{--mdc-icon-size:18px}.wiki b{margin-left:auto;font-weight:500;color:#b9c4ff}
+    .wiki a:hover{color:#fff}.wiki a:hover b{text-decoration:underline}
     :focus-visible{outline:2px solid #8fd0ff;outline-offset:-2px}
     @media (prefers-reduced-motion:reduce){.bar svg{transition:none}}
   `;
@@ -1478,6 +1556,7 @@
     <div class="scene" id="hz" role="img"><canvas></canvas><div class="hd"></div></div>
     <div class="fields" id="fields"></div>
     <div class="month" id="mo"><div class="row" aria-live="polite"></div><canvas tabindex="0" role="slider"></canvas></div>
+    <div class="wiki" id="wiki" hidden></div>
   </ha-card>`;
   /* Event searches are shared, so several cards on a dashboard don't repeat them */
   const SHARED = new Map();
@@ -1492,7 +1571,7 @@
       super();
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>${CSS}</style>${BODY}`;
-      this._$ = Object.fromEntries(["bar", "ev", "hz", "fields", "mo"].map((k) => [k, root.getElementById(k)]));
+      this._$ = Object.fromEntries(["bar", "ev", "hz", "fields", "mo", "wiki"].map((k) => [k, root.getElementById(k)]));
       this._width = 0; this._clock = 5; this._cache = {}; this._forecast = []; this._seen = true;
       const { bar, ev, mo } = this._$, key = (f) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } };
       bar.addEventListener("click", () => this._choose({ open: !this._view.open }));
@@ -1717,7 +1796,7 @@
       if (e.allDay && days === 0) return this._tr("bar_all_day", v);
       if (phase === "now") return this._tr("bar_now", v);
       if (left <= 60) return this._tr("bar_soon", { minutes: left }, v);
-      if (days === 0 || (days === 1 && h < 6 && parts(now, tz).hour >= 12)) return this._tr(h >= 18 || h < 6 ? "bar_tonight" : "bar_today", v);
+      if (days === 0 || (days === 1 && h < 6 && parts(now, tz).hour >= 12)) return this._tr(h >= 18 ? "bar_evening" : h < 6 ? "bar_tonight" : "bar_today", v);
       const rel = new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" }).format(days, "day");
       return this._tr("bar_days", { in: rel[0].toUpperCase() + rel.slice(1), date: `${this._day(at, tz)}, ${this._time(at, tz)}` }, v);
     }
@@ -1736,7 +1815,7 @@
     /* ---- Building the card ---- */
     _update() {
       if (!this._config || !this._hass || !this.isConnected || !this._width) return;
-      const c = this._config, now = this._now, p = this._place(), { bar, ev, hz, fields, mo } = this._$;
+      const c = this._config, now = this._now, p = this._place(), { bar, ev, hz, fields, mo, wiki } = this._$;
       if (typeof p.lat !== "number" || typeof p.lon !== "number") return;
       const place = `${p.lat},${p.lon},${p.tz}`, n = this._once("night", `${place},${Math.floor(now / MIN)}`, () => night(now, p.lat, p.lon));
       const m = moon(now, p.lat, p.lon), next = this._once("times", `${place},${Math.floor(now / MIN)}`, () => moonTimes(now, now + 50 * HOUR, p.lat, p.lon));
@@ -1800,6 +1879,12 @@
         view.marks = this._once("marks", `${place},${day}`, () => known.filter((e) => modeOf(c, e.id) !== "off").map((e) => ({ e, i: dayNumber(e.allDay ? e.t : e.start, p.tz) - day })).filter((q) => q.i >= 0 && q.i < 30));
         this._monthText(view, p);
       }
+
+      /* Events of the night you tapped, or the one in the bar */
+      const picked = this._night ?? null, about = picked !== null && view.marks ? view.marks.filter((q) => q.i === picked).map((q) => q.e) : view.e && (c.event_bar || view.open) ? [view.e] : [];
+      const links = c.wiki ? about.map((e) => wikiPage(e, this._lang())).filter(Boolean) : [];
+      wiki.hidden = !links.length;
+      put(wiki, links.map((q) => `<a href="${q.url}" target="_blank" rel="noopener noreferrer">${this._icon("wiki")}<span>${esc(this._tr("wiki_link", q))}</span><b>${q.short}</b></a>`).join(""));
       this._bake(view);
       this._paint(view);
       this._run();
@@ -1807,7 +1892,9 @@
 
     _field(f, now, p, m, n, rise, set) {
       /* Times never break in the middle, a range may break after its hyphen */
-      const time = (t) => this._time(t, p.tz).replace(/\s/g, "\u00a0"), soon = (t) => (t === null ? "-" : t - now > 18 * HOUR ? `${this._day(t, p.tz, { weekday: "short" })} ${time(t)}` : time(t));
+      const time = (t) => this._time(t, p.tz).replace(/\s/g, "\u00a0");
+      /* The weekday when it is not the coming night. Sunday in full: "Sun 07:20" would read as the sun. */
+      const weekday = (t) => { const d = this._day(t, p.tz, { weekday: "short" }); return d === "Sun" ? "Sunday" : d; }, soon = (t) => (t === null ? "-" : t - now > 18 * HOUR ? `${weekday(t)} ${time(t)}` : time(t));
       const slow = (name, make) => this._once(name, `${p.lat},${p.lon},${Math.floor(now / (10 * MIN))}`, make);
       switch (f) {
         case "moonrise": return soon(rise);
@@ -1815,7 +1902,7 @@
         case "dark": { const d = slow("dark", () => darkSky(now, p.lat, p.lon)); return d ? `${time(d.start)}-\u200b${time(d.end)}` : this._raw("dark_none"); }
         case "highest": {
           const t = slow("highest", () => { const g = (x) => moonEl(x + 5 * MIN, p.lat, p.lon) - moonEl(x - 5 * MIN, p.lat, p.lon); return (changes(g, now, now + 26 * HOUR, 30 * MIN).find((q) => !q.up) || {}).t; });
-          return t ? `${time(t)}, ${Math.round(moonEl(t, p.lat, p.lon))}°` : "-";
+          return t ? `${soon(t)}, ${Math.round(moonEl(t, p.lat, p.lon))}°` : "-";
         }
         case "elevation": return `${this._number(m.el, 1)}°`;
         case "azimuth": return `${Math.round(m.az)}° ${this._points()[Math.round(m.az / 45) % 8]}`;
@@ -1884,11 +1971,16 @@
         };
         for (let x = 0; x < w; x += 2) {
           const top = soft(x + 1, "top"), low = soft(x + 1, "low"), q = g.createLinearGradient(0, 0, 0, base);
-          q.addColorStop(0, top); q.addColorStop(0.45, mix(top, low, 0.1)); q.addColorStop(0.8, mix(top, low, 0.55)); q.addColorStop(1, low); g.fillStyle = q; g.fillRect(x, 0, 2, base);
+          q.addColorStop(0, top); q.addColorStop(0.45, mix(top, low, 0.1)); q.addColorStop(0.8, mix(top, low, 0.55)); q.addColorStop(1, low); g.fillStyle = q;
+          /* Wider than the step, so that no seam shows on screens with 125% or 150% scaling */
+          g.fillRect(x, 0, 3.5, base);
         }
         g.save(); g.beginPath(); g.rect(0, 0, w, base); g.clip();
         for (const t of [n.set, n.rise]) if (t !== null) { g.save(); g.translate(X(t), base); g.scale(1.5, 1); glow(g, 0, 0, hour * 3.4 + 20, "#ffb067", 0.6); g.restore(); }
         g.restore();
+        /* The light of this moment over the whole night: pale by day, warm at dusk, dark at night */
+        const mood = skyColors(m.sun), tone = g.createLinearGradient(0, 0, 0, base);
+        tone.addColorStop(0, rgba(mood.top, 0.5)); tone.addColorStop(0.5, rgba(mix(mood.top, mood.low, 0.2), 0.46)); tone.addColorStop(1, rgba(mood.low, 0.4)); g.fillStyle = tone; g.fillRect(0, 0, w, base);
         g.fillStyle = GROUND; g.fillRect(0, base, w, h - base);
 
         o.clearRect(0, 0, w, h);
@@ -1902,7 +1994,7 @@
         line(o, path, "rgba(255,255,255,.62)", 1.5);
         o.save(); o.beginPath(); o.rect(0, 0, x, h); o.clip(); line(o, path, "#f6ecca", 2); o.restore();
         o.fillStyle = "rgba(255,255,255,.5)"; o.fillRect(0, base - 0.5, w, 1);
-        for (const [a, b] of dark) { o.fillStyle = "#8f9bff"; o.beginPath(); o.roundRect(X(a), base - 1.5, Math.max(3, X(b) - X(a)), 3, 1.5); o.fill(); }
+        for (const [a, b] of dark) { o.fillStyle = "#8f9bff"; box(o, X(a), base - 1.5, Math.max(3, X(b) - X(a)), 3, 1.5); }
         /* Moonrise and moonset where the path crosses the horizon, sunset and sunrise below */
         const time = (t) => this._time(t, p.tz), r = times.find((q) => q.up), s = times.find((q) => !q.up);
         const ra = r && `↑ ${time(r.t)}`, sa = s && `↓ ${time(s.t)}`, rw = r ? wide(o, ra, 12, 500) : 0, sw = s ? wide(o, sa, 12, 500) : 0;
@@ -1920,9 +2012,12 @@
           o.fillStyle = "#ffd45e"; o.beginPath(); o.arc(k + 5, ly - 1, 4.5, PI, TAU); o.fill(); o.fillRect(k - 1, ly, 12, 1.4);
           txt(o, q, k + 15, ly + 1, 12, { c: "rgba(255,255,255,.82)" });
         }
-        if (isUp) { line(o, [[mx, base], [mx, y + 16]], "rgba(255,255,255,.7)", 1.2, [2, 3]); glow(o, mx, y, 34 + 34 * m.lit, "#f6eccb", (0.25 + 0.4 * m.lit) * (0.35 + 0.65 * night)); }
+        if (isUp) {
+          line(o, [[mx, base], [mx, Math.min(base, y + 16)]], "rgba(255,255,255,.7)", 1.2, [2, 3]);
+          o.save(); o.beginPath(); o.rect(0, 0, w, base); o.clip(); glow(o, mx, y, 34 + 34 * m.lit, "#f6eccb", (0.25 + 0.4 * m.lit) * (0.35 + 0.65 * night)); o.restore();
+        }
         o.globalAlpha = isUp ? 1 : 0.55;
-        paintMoon(o, mx, y, isUp ? 16 : 11, { lit: m.lit, tilt: m.tilt, dark: night > 0.3 ? "#2b3150" : isUp ? "rgba(70,100,150,.45)" : "#2b3150" }); o.globalAlpha = 1;
+        paintMoon(o, mx, y, isUp ? 16 : 11, { lit: m.lit, tilt: m.tilt, face: m.face, dark: night > 0.3 ? "#2b3150" : isUp ? "rgba(70,100,150,.45)" : "#2b3150" }); o.globalAlpha = 1;
         v.geo.moon = [mx, y];
       }
       if (v.month) this._drawMonth(v);
@@ -1964,7 +2059,7 @@
       g.drawImage(this._under, 0, 0, w, h);
       /* Stars where it is dark, fading where the moon is up and bright */
       for (let i = 0; i < n; i++) {
-        const x = rnd(i) * w, q = at(x), a = clamp((-q.sun - 6) / 10) * (1 - 0.84 * v.m.lit * clamp(sin(q.moon) * 1.8 + 0.2)) * (0.3 + 0.7 * rnd(i + 9)) * (0.75 + 0.25 * Math.sin(t * (0.6 + rnd(i + 5) * 1.6) + i));
+        const x = rnd(i) * w, q = at(x), a = clamp((-q.sun - 6) / 10) * (0.35 + 0.65 * clamp((-v.m.sun - 3) / 9)) * (1 - 0.84 * v.m.lit * clamp(sin(q.moon) * 1.8 + 0.2)) * (0.3 + 0.7 * rnd(i + 9)) * (0.75 + 0.25 * Math.sin(t * (0.6 + rnd(i + 5) * 1.6) + i));
         if (a < 0.02) continue;
         g.globalAlpha = a; disc(g, x, rnd(i + 3) ** 1.15 * (base - 6), rnd(i + 7) > 0.9 ? 1.4 : 0.8, "#fff");
       }
@@ -1994,7 +2089,7 @@
         v: (key, swap) => this._tr(key, swap, v.vars), time: (t) => this._time(t, p.tz), day: (t, o) => this._day(t, p.tz, o), km: (x) => this._km(x), num: (x, d) => this._number(x, d), dir: (a) => this._dir(a),
         minutes: (t) => { const q = parts(t, p.tz); return q.hour * 60 + q.minute; },
         hour: (t) => { const q = parts(t, p.tz).hour; return (this._hass.locale || {}).time_format === "12" ? `${q % 12 || 12}${q < 12 ? "a" : "p"}` : String(q).padStart(2, "0"); },
-        shadow: (t) => shadow(t, p.lat, p.lon), bite: (t) => bite(t, p.lat, p.lon),
+        moon: (t) => moon(t, p.lat, p.lon), shadow: (t) => shadow(t, p.lat, p.lon), bite: (t) => bite(t, p.lat, p.lon),
       };
       const said = [].concat(SCENES[e.id][v.side](g, this._clock, s));
       if (e.id !== "iss") veil(g, this._clock, v.cloud);
@@ -2045,12 +2140,12 @@
         toggle("field_icons"),
       ] },
       { type: "expandable", title: E._ev, icon: "mdi:creation", schema: [
-        toggle("event_bar"),
+        toggle("event_bar"), toggle("wiki"),
         { type: "grid", name: "", schema: [days("event_days", 60), days("diagram_days", 60), choice("event_view", OPTIONS.event_view), choice("event_color", ["event"], true)] },
         choice("preview_event", ["none", ...EVENTS]),
       ] },
       { type: "expandable", name: "events", title: E._pick, icon: "mdi:star-shooting", schema: [{ type: "grid", name: "", schema: EVENTS.map((id) => choice(id, MODES)) }] },
-      { type: "expandable", name: "icons", title: E._icons, icon: "mdi:shape-outline", schema: [{ type: "grid", name: "", schema: [...EVENTS, ...FIELDS].map((name) => ({ name, label: name in EVENT_DEFAULTS ? E[name] : X[`field_${name}`], selector: { icon: { placeholder: ICONS[name] } } })) }] },
+      { type: "expandable", name: "icons", title: E._icons, icon: "mdi:shape-outline", schema: [{ type: "grid", name: "", schema: [...EVENTS, ...FIELDS, "wiki"].map((name) => ({ name, label: name === "wiki" ? "Wikipedia" : name in EVENT_DEFAULTS ? E[name] : X[`field_${name}`], selector: { icon: { placeholder: ICONS[name] } } })) }] },
       { type: "expandable", title: E._live, icon: "mdi:satellite-variant", schema: [entity("weather_entity", "weather"), toggle("clouds"), entity("iss_entity", "sensor"), entity("aurora_entity", "sensor"), days("aurora_from", 100)] },
       texts("moon", "mdi:moon-full"), texts("events", "mdi:calendar-star"), texts("scenes", "mdi:movie-open-star-outline"), texts("words", "mdi:format-letter-case"),
       { type: "expandable", title: E._loc, icon: "mdi:map-marker-outline", schema: [
@@ -2104,7 +2199,7 @@
   }
 
   MaiHaLunarCard.lib = {
-    VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, ICONS, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
+    VERSION, TEXTS, TEXT_GROUPS, EDITOR, OPTIONS, MODES, FIELDS, DEFAULTS, EVENTS, COLORS, ICONS, WIKI, wikiPage, SCENES, moonGeo, sunGeo, planetGeo, centuries, moon, moonEl, sunEl, moonPhase, phases, night, darkSky, moonTimes,
     lunarEclipse, solarEclipse, bite, cover, findEvents, phaseOf, pickEvent, nextPass, kpNeeded, clearSky, wallTime, dayNumber, parts, inkOn, editorSchema, tidy,
   };
 
